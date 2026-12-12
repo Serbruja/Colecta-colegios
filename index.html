@@ -458,6 +458,13 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5">
+          <button
+            id="btn-photos-companion-agenda"
+            onclick="goToCompanionAgenda()"
+            class="hidden px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs sm:text-sm font-bold transition"
+          >
+            📞 Agenda Acompañantes
+          </button>
           <select
             id="photo-event-select"
             onchange="renderPhotoGallery()"
@@ -1320,8 +1327,22 @@
           (st) => `
           <tr class="hover:bg-slate-50 transition">
             <td class="py-3 px-4 font-bold text-slate-900">
-              ${escapeHtml(st.name)}
-              ${st.is_companion ? '<span class="ml-2 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">Acompañante</span>' : ''}
+              <div class="flex flex-wrap items-center gap-2">
+                <span>${escapeHtml(st.name)}</span>
+                <label class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold cursor-pointer border ${
+                  st.is_companion
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                    : 'bg-slate-50 text-slate-500 border-slate-200'
+                }">
+                  <input
+                    type="checkbox"
+                    ${st.is_companion ? 'checked' : ''}
+                    onchange="toggleStudentCompanion('${escapeHtml(st.id)}', this.checked)"
+                    class="accent-emerald-600 rounded"
+                  />
+                  <span>Acompañante</span>
+                </label>
+              </div>
             </td>
             <td class="py-3 px-4 tabular-nums text-slate-600">${escapeHtml(st.dni)}</td>
             <td class="py-3 px-4 text-slate-700">${escapeHtml(st.parent_name || '-')}</td>
@@ -1334,6 +1355,35 @@
         `
         )
         .join('');
+    }
+
+    async function toggleStudentCompanion(studentId, isCompanion) {
+      const st = appState.students.find((s) => s.id === studentId);
+      if (!st) return;
+      st.is_companion = Boolean(isCompanion);
+      if (db) {
+        try {
+          await db.from('alumnos').update({ is_companion: st.is_companion }).eq('id', st.id);
+        } catch (_err) {
+          // Modo local
+        }
+      }
+      renderStudentsAdmin();
+      renderCompanionDirectory();
+      showToast(
+        st.is_companion ? `${st.parent_name || st.name} habilitado/a como acompañante` : 'Permiso de acompañante quitado',
+        'success'
+      );
+    }
+
+    function goToCompanionAgenda() {
+      setRole('parent');
+      setTimeout(() => {
+        const box = document.getElementById('parent-companion-directory');
+        if (box && !box.classList.contains('hidden')) {
+          box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 60);
     }
 
     function renderReceiptsAdmin() {
@@ -1382,6 +1432,7 @@
       const school = getActiveSchool();
       const box = document.getElementById('parent-companion-directory');
       const listEl = document.getElementById('companion-contacts-list');
+      const photosAgendaBtn = document.getElementById('btn-photos-companion-agenda');
       if (!school || !box || !listEl) return;
 
       const eventObj = getActiveEvent();
@@ -1389,8 +1440,13 @@
       const verifiedStudent = students.find((s) => s.id === appState.verifiedParentStudentId);
       const allowAll = Boolean(eventObj && eventObj.allow_all_roster_phones);
       const isCompanion = Boolean(verifiedStudent && verifiedStudent.is_companion);
+      const canSeeAgenda = Boolean(verifiedStudent && (allowAll || isCompanion));
 
-      if (!verifiedStudent || (!allowAll && !isCompanion)) {
+      if (photosAgendaBtn) {
+        photosAgendaBtn.classList.toggle('hidden', !canSeeAgenda);
+      }
+
+      if (!canSeeAgenda) {
         box.classList.add('hidden');
         return;
       }
