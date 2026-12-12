@@ -78,7 +78,7 @@
         </div>
 
         <!-- Botón rápido para cambiar logo del colegio activo -->
-        <button onclick="openSchoolLogoModal()" title="Personalizar logo o banner del colegio" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/15 transition shrink-0">
+        <button id="btn-header-change-logo" onclick="openSchoolLogoModal()" title="Personalizar logo o banner del colegio" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/15 transition shrink-0">
           <span>🖼️</span> Cambiar Logo
         </button>
       </div>
@@ -107,11 +107,11 @@
           </button>
         </div>
 
-        <button onclick="openSchoolLogoModal()" title="Cambiar Logo" class="sm:hidden px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+        <button id="btn-mobile-change-logo" onclick="openSchoolLogoModal()" title="Cambiar Logo" class="sm:hidden px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
           🖼️
         </button>
 
-        <button onclick="openSuperAdminModal()" title="Gestionar Colegios Clientes (Multi-Colegio)" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition flex items-center gap-1">
+        <button id="btn-superadmin-schools" onclick="openSuperAdminModal()" title="Gestionar Colegios Clientes (Multi-Colegio)" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition flex items-center gap-1">
           <span>🏫</span> <span class="hidden md:inline">Colegios</span>
         </button>
       </div>
@@ -126,7 +126,7 @@
       <div class="text-3xl mb-2">⏸️</div>
       <h2 class="text-lg font-extrabold text-rose-900">Institución temporalmente pausada</h2>
       <p class="text-sm text-rose-700 mt-1">La suscripción de este colegio se encuentra inactiva. Contactá al administrador de la plataforma para reactivar el servicio.</p>
-      <button onclick="openSuperAdminModal()" class="mt-4 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Abrir Panel de Colegios</button>
+      <button id="btn-suspended-superadmin" onclick="openSuperAdminModal()" class="mt-4 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Abrir Panel de Colegios</button>
     </div>
 
     <!-- ===================================================================== -->
@@ -734,298 +734,402 @@
       currentRole: 'admin',
       currentAdminTab: 'cobranzas',
       adminUnlocked: false,
+      isParentInviteMode: false,
       verifiedParentStudentId: null
     };
 
-    const COLOR_MAP = {
-      olive: 'from-[#2e3b17] via-[#3f5020] to-[#1e293b]',
-      blue: 'from-blue-900 via-blue-800 to-slate-900',
-      emerald: 'from-emerald-900 via-emerald-800 to-slate-900',
-      indigo: 'from-indigo-900 via-indigo-800 to-slate-900',
-      rose: 'from-rose-900 via-rose-800 to-slate-900',
-      amber: 'from-amber-900 via-amber-800 to-slate-900'
-    };
-
-    // =========================================================================
-    // 3. INICIALIZACIÓN Y SINCRONIZACIÓN CON SUPABASE
-    // =========================================================================
-    window.addEventListener('DOMContentLoaded', async () => {
-      await initPlatform();
-    });
-
-    async function initPlatform() {
+    // Inicialización segura dentro de una función async
+    async function initApp() {
       try {
-        setCloudIndicator('syncing');
-        const { data: schoolsData, error } = await db.from('colegios').select('*').order('created_at', { ascending: true });
-        if (error) throw error;
-
-        if (!schoolsData || schoolsData.length === 0) {
-          await seedInitialDemoSchool();
-          return initPlatform();
-        }
-
-        appState.schools = schoolsData;
-
-        // Detectar si viene ?colegio=CODIGO en la URL
-        const params = new URLSearchParams(window.location.search);
-        const urlCode = (params.get('colegio') || '').trim().toUpperCase();
-        const savedSchoolId = localStorage.getItem('colecta_last_school_id');
-
-        let selected = appState.schools.find(s => s.code.toUpperCase() === urlCode)
-                    || appState.schools.find(s => s.id === savedSchoolId)
-                    || appState.schools[0];
-
-        appState.activeSchoolId = selected.id;
-        localStorage.setItem('colecta_last_school_id', selected.id);
-
-        // Si entra por link directo de colegio, mostrar vista Padres por defecto si tiene PIN
-        if (urlCode && selected.admin_pin) {
-          appState.currentRole = 'parent';
-        }
-
-        await loadSchoolData(selected.id);
-        setCloudIndicator('online');
+        await syncFromCloud(false);
       } catch (err) {
-        console.error('Error iniciando Supabase:', err);
-        setCloudIndicator('error');
-        showToast('Error de conexión con la nube. Revisá internet.', 'error');
+        console.error('Error al inicializar la aplicación:', err);
       }
     }
 
-    async function seedInitialDemoSchool() {
-      const schoolId = 'sch_' + Date.now();
-      const eventId = 'ev_' + Date.now();
-      const stu1 = 'stu_' + (Date.now() + 1);
-      const stu2 = 'stu_' + (Date.now() + 2);
-
-      await db.from('colegios').insert([{
-        id: schoolId,
-        code: 'LUCERONORTE',
-        name: 'Colegio Lucero Norte',
-        grade: '6° Grado "A"',
-        color: 'olive',
-        active: true,
-        admin_pin: null,
-        active_event_id: eventId
-      }]);
-
-      await db.from('eventos').insert([{
-        id: eventId,
-        school_id: schoolId,
-        name: 'Campamento Fin de Curso',
-        date: new Date().toISOString().split('T')[0],
-        amount: 35000,
-        description: 'Traslado, estadía y comidas completas',
-        alias: 'campamento.luceronorte'
-      }]);
-
-      await db.from('alumnos').insert([
-        { id: stu1, school_id: schoolId, name: 'Valentina Rossi', dni: '48111222', parent_name: 'Carolina Méndez', parent_phone: '5491144556677' },
-        { id: stu2, school_id: schoolId, name: 'Benjamín Torres', dni: '48333444', parent_name: 'Martín Torres', parent_phone: '5491166778899' }
-      ]);
+    // =========================================================================
+    // 3. SINCRONIZACIÓN CON SUPABASE Y DATOS INICIALES
+    // =========================================================================
+    function getDefaultSeedData() {
+      const schoolId = 'sch-lucero-norte';
+      const eventId = 'ev-campamento-2026';
+      return {
+        schools: [{
+          id: schoolId,
+          code: 'LUCERONORTE',
+          name: 'Colegio Lucero Norte',
+          grade: '5to AÑO • Gestión de Eventos y Cobranzas Escolares',
+          color: 'olive',
+          active: true,
+          adminPin: '',
+          activeEventId: eventId,
+          logoUrl: ''
+        }],
+        students: [
+          { id: 'stu-1', schoolId, name: 'Benjamín Torres', dni: '48111222', parentName: 'Martín Torres', phone: '5491166778899' },
+          { id: 'stu-2', schoolId, name: 'Valentina Paz', dni: '48333444', parentName: 'Carolina Paz', phone: '5491155667788' }
+        ],
+        events: [{
+          id: eventId,
+          schoolId,
+          name: 'Campamento Fin de Curso',
+          date: '2026-11-20',
+          amount: 35000,
+          alias: 'lucero.norte.5to',
+          description: 'Estadía, comidas y actividades recreativas',
+          customAmounts: {}
+        }],
+        receipts: [],
+        photos: []
+      };
     }
 
-    async function loadSchoolData(schoolId) {
-      setCloudIndicator('syncing');
-      const [stuRes, evRes, recRes, phoRes] = await Promise.all([
-        db.from('alumnos').select('*').eq('school_id', schoolId).order('name', { ascending: true }),
-        db.from('eventos').select('*').eq('school_id', schoolId).order('created_at', { ascending: false }),
-        db.from('comprobantes').select('*').eq('school_id', schoolId).order('created_at', { ascending: false }),
-        db.from('fotos_evento').select('*').eq('school_id', schoolId).order('created_at', { ascending: false })
-      ]);
-
-      appState.students = stuRes.data || [];
-      appState.events = evRes.data || [];
-      appState.receipts = recRes.data || [];
-      appState.photos = phoRes.data || [];
-
-      const school = getActiveSchool();
-      if (school && (!school.active_event_id || !appState.events.some(e => e.id === school.active_event_id))) {
-        const fallbackEv = appState.events[0]?.id || null;
-        if (fallbackEv) {
-          school.active_event_id = fallbackEv;
-          await db.from('colegios').update({ active_event_id: fallbackEv }).eq('id', school.id);
-        }
-      }
-
-      updateManifestForSchool(school);
-      renderAll();
-      setCloudIndicator('online');
-    }
-
-    async function syncFromCloud(notify = false) {
-      if (!appState.activeSchoolId) return;
-      const { data: schoolsData } = await db.from('colegios').select('*').order('created_at', { ascending: true });
-      if (schoolsData) appState.schools = schoolsData;
-      await loadSchoolData(appState.activeSchoolId);
-      if (notify) showToast('Datos sincronizados con la nube', 'success');
-    }
-
-    function setCloudIndicator(status) {
+    function updateCloudBadge(state) {
       const badge = document.getElementById('cloud-status-badge');
       if (!badge) return;
-      if (status === 'syncing') {
-        badge.className = 'text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-700 flex items-center gap-1';
-        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping"></span> SYNC';
-      } else if (status === 'error') {
-        badge.className = 'text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-700 flex items-center gap-1';
-        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> OFFLINE';
-      } else {
+      if (state === 'online') {
         badge.className = 'text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700 flex items-center gap-1';
         badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> NUBE';
+      } else if (state === 'syncing') {
+        badge.className = 'text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-700 flex items-center gap-1';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping"></span> SYNC';
+      } else {
+        badge.className = 'text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-600 flex items-center gap-1';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> LOCAL';
+      }
+    }
+
+    function applyUrlContext() {
+      const params = new URLSearchParams(window.location.search);
+      const codeParam = (params.get('colegio') || '').trim().toUpperCase();
+      if (codeParam) {
+        const matched = appState.schools.find(s => (s.code || '').toUpperCase() === codeParam);
+        if (matched) {
+          appState.activeSchoolId = matched.id;
+          appState.isParentInviteMode = true;
+          appState.currentRole = 'parent';
+        }
+      }
+      if (!appState.activeSchoolId && appState.schools.length > 0) {
+        appState.activeSchoolId = appState.schools[0].id;
+      }
+
+      // Restaurar vínculo previo de padre en este dispositivo si existe
+      const school = getActiveSchool();
+      if (school) {
+        const savedStudentId = localStorage.getItem(`colecta_parent_link_${school.id}`);
+        if (savedStudentId && appState.students.some(st => st.id === savedStudentId && st.schoolId === school.id)) {
+          appState.verifiedParentStudentId = savedStudentId;
+        }
+      }
+    }
+
+    async function syncFromCloud(showFeedback = false) {
+      updateCloudBadge('syncing');
+      try {
+        const [schRes, stuRes, evRes, recRes, phoRes] = await Promise.all([
+          db.from('colegios').select('*'),
+          db.from('alumnos').select('*'),
+          db.from('eventos').select('*'),
+          db.from('comprobantes').select('*'),
+          db.from('fotos_evento').select('*')
+        ]);
+
+        const hasQueryError = schRes.error || stuRes.error || evRes.error || recRes.error || phoRes.error;
+        if (hasQueryError) {
+          throw new Error(
+            (schRes.error || stuRes.error || evRes.error || recRes.error || phoRes.error).message
+          );
+        }
+
+        const cloudSchools = schRes.data || [];
+        if (cloudSchools.length === 0) {
+          const seed = getDefaultSeedData();
+          await Promise.all([
+            db.from('colegios').upsert(seed.schools.map(s => ({
+              id: s.id,
+              code: s.code,
+              name: s.name,
+              grade: s.grade,
+              color: s.color,
+              active: s.active,
+              admin_pin: s.adminPin || null,
+              active_event_id: s.activeEventId || null,
+              logo_url: s.logoUrl || null
+            }))),
+            db.from('alumnos').upsert(seed.students.map(st => ({
+              id: st.id,
+              school_id: st.schoolId,
+              name: st.name,
+              dni: st.dni,
+              parent_name: st.parentName,
+              phone: st.phone
+            }))),
+            db.from('eventos').upsert(seed.events.map(ev => ({
+              id: ev.id,
+              school_id: ev.schoolId,
+              name: ev.name,
+              date: ev.date,
+              amount: ev.amount,
+              alias: ev.alias,
+              description: ev.description,
+              custom_amounts: ev.customAmounts || {}
+            })))
+          ]);
+          appState.schools = seed.schools;
+          appState.students = seed.students;
+          appState.events = seed.events;
+          appState.receipts = [];
+          appState.photos = [];
+        } else {
+          appState.schools = cloudSchools.map(s => ({
+            id: s.id,
+            code: s.code,
+            name: s.name,
+            grade: s.grade,
+            color: s.color || 'olive',
+            active: s.active !== false,
+            adminPin: s.admin_pin || '',
+            activeEventId: s.active_event_id || '',
+            logoUrl: s.logo_url || ''
+          }));
+          appState.students = (stuRes.data || []).map(st => ({
+            id: st.id,
+            schoolId: st.school_id,
+            name: st.name,
+            dni: String(st.dni || ''),
+            parentName: st.parent_name || '',
+            phone: String(st.phone || '')
+          }));
+          appState.events = (evRes.data || []).map(ev => ({
+            id: ev.id,
+            schoolId: ev.school_id,
+            name: ev.name,
+            date: ev.date || '',
+            amount: Number(ev.amount || 0),
+            alias: ev.alias || '',
+            description: ev.description || '',
+            customAmounts: ev.custom_amounts && typeof ev.custom_amounts === 'object' ? ev.custom_amounts : {}
+          }));
+          appState.receipts = (recRes.data || []).map(r => ({
+            id: r.id,
+            schoolId: r.school_id,
+            eventId: r.event_id,
+            studentId: r.student_id,
+            amount: Number(r.amount || 0),
+            note: r.note || '',
+            imageUrl: r.image_url || '',
+            status: r.status || 'pending',
+            createdAt: r.created_at || ''
+          }));
+          appState.photos = (phoRes.data || []).map(p => ({
+            id: p.id,
+            schoolId: p.school_id,
+            eventId: p.event_id,
+            imageUrl: p.image_url || '',
+            caption: p.caption || '',
+            author: p.author || '',
+            createdAt: p.created_at || ''
+          }));
+        }
+
+        applyUrlContext();
+        updateCloudBadge('online');
+        renderAll();
+        if (showFeedback) showToast('Datos sincronizados con la nube', 'success');
+      } catch (err) {
+        console.error('Error sincronizando con Supabase:', err);
+        updateCloudBadge('offline');
+        if (!appState.schools.length) {
+          const fallback = getDefaultSeedData();
+          appState.schools = fallback.schools;
+          appState.students = fallback.students;
+          appState.events = fallback.events;
+          applyUrlContext();
+          renderAll();
+        }
+        if (showFeedback) showToast('No se pudo sincronizar con la nube', 'error');
       }
     }
 
     // =========================================================================
-    // 4. HELPERS DE ESTADO Y PWA MANIFEST
+    // 4. HELPERS DE ESTADO, FORMATO Y CÁLCULOS FINANCIEROS
     // =========================================================================
     function getActiveSchool() {
-      return appState.schools.find(s => s.id === appState.activeSchoolId) || appState.schools[0];
+      return appState.schools.find(s => s.id === appState.activeSchoolId) || appState.schools[0] || null;
     }
 
-    function getActiveEvent() {
-      const school = getActiveSchool();
+    function getSchoolEvents(schoolId) {
+      return appState.events.filter(e => e.schoolId === schoolId);
+    }
+
+    function getSchoolStudents(schoolId) {
+      return appState.students.filter(st => st.schoolId === schoolId);
+    }
+
+    function getActiveEvent(school) {
       if (!school) return null;
-      return appState.events.find(e => e.id === school.active_event_id) || appState.events[0] || null;
+      const list = getSchoolEvents(school.id);
+      if (!list.length) return null;
+      return list.find(e => e.id === school.activeEventId) || list[0];
     }
 
-    function formatARS(num) {
-      return '$' + Math.round(Number(num) || 0).toLocaleString('es-AR');
+    function getStudentTargetAmount(event, studentId) {
+      if (!event) return 0;
+      const custom = event.customAmounts || {};
+      if (Object.prototype.hasOwnProperty.call(custom, studentId)) {
+        return Math.max(0, Number(custom[studentId] || 0));
+      }
+      return Math.max(0, Number(event.amount || 0));
     }
 
-    function updateManifestForSchool(school) {
-      if (!school) return;
-      document.title = `${school.name} - Colecta Escolar`;
-      const manifest = {
-        name: `${school.name} (${school.grade})`,
-        short_name: school.code,
-        start_url: window.location.href,
-        display: 'standalone',
-        background_color: '#0f172a',
-        theme_color: '#0f172a'
+    function getStudentApprovedPaid(eventId, studentId) {
+      return appState.receipts
+        .filter(r => r.eventId === eventId && r.studentId === studentId && r.status === 'approved')
+        .reduce((acc, r) => acc + Number(r.amount || 0), 0);
+    }
+
+    function formatCurrency(val) {
+      const num = Number(val || 0);
+      return '$' + num.toLocaleString('es-AR', { maximumFractionDigits: 0 });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const palette = {
+        success: 'bg-emerald-900 text-emerald-100 border-emerald-700',
+        error: 'bg-rose-900 text-rose-100 border-rose-700',
+        info: 'bg-slate-900 text-white border-slate-700'
       };
-      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
-      document.getElementById('pwa-manifest').setAttribute('href', URL.createObjectURL(blob));
+      const el = document.createElement('div');
+      el.className = `px-4 py-2.5 rounded-xl border text-xs font-bold shadow-lg fade-in ${palette[type] || palette.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.2s ease';
+        setTimeout(() => el.remove(), 200);
+      }, 2800);
+    }
+
+    function openModal(id) {
+      const m = document.getElementById(id);
+      if (m) m.classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      if (m) m.classList.add('hidden');
+    }
+
+    function copyToClipboard(text, successMsg = 'Copiado al portapapeles') {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg, 'success')).catch(() => fallbackCopy(text, successMsg));
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg, 'success');
+      } catch (e) {
+        showToast('No se pudo copiar automáticamente', 'error');
+      }
+      ta.remove();
     }
 
     // =========================================================================
-    // 5. RENDERIZADO GENERAL Y NAVEGACIÓN
+    // 5. NAVEGACIÓN, ROLES, PIN ADMIN Y MULTI-COLEGIO
     // =========================================================================
-    function renderAll() {
-      const school = getActiveSchool();
+    function getBannerGradient(color) {
+      const map = {
+        olive: 'from-[#2e3b17] via-[#3f5020] to-[#1e293b]',
+        blue: 'from-blue-950 via-blue-900 to-slate-900',
+        emerald: 'from-emerald-950 via-emerald-900 to-slate-900',
+        indigo: 'from-indigo-950 via-indigo-900 to-slate-900',
+        rose: 'from-rose-950 via-rose-900 to-slate-900',
+        amber: 'from-amber-950 via-amber-900 to-slate-900'
+      };
+      return map[color] || map.olive;
+    }
+
+    function renderHeaderBranding(school) {
       if (!school) return;
+      document.title = `${school.name} - ColectaEscolar`;
+      document.getElementById('header-school-name').textContent = school.name;
+      document.getElementById('header-school-code').textContent = school.code || '';
+      document.getElementById('header-school-grade').textContent = school.grade || '';
 
-      // Header branding + Logo / Banner Institucional
-      const customLogoUrl = localStorage.getItem(`school_logo_${school.id}`) || school.logo_url || '';
-      const bannerHeader = document.getElementById('school-banner-header');
-      const bannerBg = document.getElementById('school-banner-bg');
-      const logoImg = document.getElementById('school-header-logo-img');
-      const luceroSvg = document.getElementById('school-lucero-svg');
+      const banner = document.getElementById('school-banner-header');
+      banner.className = `relative overflow-hidden bg-gradient-to-r ${getBannerGradient(school.color)} border-b border-white/10`;
 
-      const gradientClass = COLOR_MAP[school.color] || COLOR_MAP.olive;
-      bannerHeader.className = `relative overflow-hidden bg-gradient-to-r ${gradientClass} border-b border-white/10`;
+      const imgEl = document.getElementById('school-header-logo-img');
+      const svgEl = document.getElementById('school-lucero-svg');
+      const bgEl = document.getElementById('school-banner-bg');
 
-      if (customLogoUrl) {
-        logoImg.src = customLogoUrl;
-        logoImg.classList.remove('hidden');
-        luceroSvg.classList.add('hidden');
-        bannerBg.style.backgroundImage = `url('${customLogoUrl}')`;
+      if (school.logoUrl) {
+        imgEl.src = school.logoUrl;
+        imgEl.classList.remove('hidden');
+        svgEl.classList.add('hidden');
+        bgEl.style.backgroundImage = `url("${school.logoUrl}")`;
       } else {
-        logoImg.classList.add('hidden');
-        luceroSvg.classList.remove('hidden');
-        const initials = school.name.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
-        const isLucero = school.name.toLowerCase().includes('lucero');
-        if (isLucero) {
-          luceroSvg.innerHTML = `
-            <svg viewBox="0 0 265 115" class="h-11 sm:h-14 w-auto" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Colegio Lucero Norte">
-              <defs>
-                <linearGradient id="luceroOliveGrad2" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" stop-color="#60772a" />
-                  <stop offset="50%" stop-color="#3f5219" />
-                  <stop offset="100%" stop-color="#29360f" />
-                </linearGradient>
-                <linearGradient id="luceroGoldGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#d4be7a" />
-                  <stop offset="100%" stop-color="#9e8438" />
-                </linearGradient>
-              </defs>
-              <text x="64" y="21" font-family="Georgia, 'Times New Roman', serif" font-size="15" letter-spacing="1.5" fill="#465820">COLEGIO</text>
-              <text x="8" y="68" font-family="Georgia, 'Times New Roman', serif" font-size="64" fill="url(#luceroOliveGrad2)">L</text>
-              <text x="45" y="54" font-family="Georgia, 'Times New Roman', serif" font-size="25" letter-spacing="0.5" fill="url(#luceroOliveGrad2)">UCERO</text>
-              <text x="90" y="106" font-family="Georgia, 'Times New Roman', serif" font-size="56" fill="url(#luceroOliveGrad2)">N</text>
-              <text x="142" y="96" font-family="Georgia, 'Times New Roman', serif" font-size="23" letter-spacing="0.5" fill="url(#luceroOliveGrad2)">ORTE</text>
-              <ellipse cx="212" cy="40" rx="44" ry="36" fill="url(#luceroOliveGrad2)" stroke="url(#luceroGoldGrad2)" stroke-width="3" />
-              <ellipse cx="212" cy="40" rx="40" ry="32" fill="none" stroke="#e5d59c" stroke-width="0.9" opacity="0.85" />
-              <text x="180" y="45" font-family="Georgia, 'Times New Roman', serif" font-size="31" font-weight="bold" fill="#f6ecc7" stroke="#26330e" stroke-width="0.6">L</text>
-              <text x="197" y="54" font-family="Georgia, 'Times New Roman', serif" font-size="33" font-weight="bold" fill="#f6ecc7" stroke="#26330e" stroke-width="0.6">N</text>
-            </svg>
-          `;
-        } else {
-          luceroSvg.innerHTML = `
-            <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center font-extrabold text-sm">
-              ${escapeHtml(initials || 'CL')}
-            </div>
-          `;
-        }
-        bannerBg.style.backgroundImage = 'none';
+        imgEl.src = '';
+        imgEl.classList.add('hidden');
+        svgEl.classList.remove('hidden');
+        bgEl.style.backgroundImage = 'none';
       }
 
-      document.getElementById('header-school-name').textContent = school.name;
-      document.getElementById('header-school-code').textContent = school.code;
-      document.getElementById('header-school-grade').textContent = `${school.grade} • Gestión de Eventos y Cobranzas`;
+      // Ocultar controles multi-colegio si está en modo invitación de padres
+      const hideMultiSchool = !!appState.isParentInviteMode;
+      document.getElementById('school-switcher').classList.toggle('hidden', hideMultiSchool);
+      document.getElementById('btn-superadmin-schools').classList.toggle('hidden', hideMultiSchool);
+      document.getElementById('btn-suspended-superadmin').classList.toggle('hidden', hideMultiSchool);
+      document.getElementById('btn-header-change-logo').classList.toggle('hidden', hideMultiSchool || window.innerWidth < 640);
+      document.getElementById('btn-mobile-change-logo').classList.toggle('hidden', hideMultiSchool || window.innerWidth >= 640);
+    }
 
-      // Selector de colegios
-      document.getElementById('school-switcher').innerHTML = appState.schools.map(s =>
-        `<option value="${s.id}" ${s.id === school.id ? 'selected' : ''}>${escapeHtml(s.name)} (${escapeHtml(s.code)})</option>`
-      ).join('');
+    async function switchSchool(schoolId) {
+      if (appState.isParentInviteMode) return;
+      appState.activeSchoolId = schoolId;
+      appState.adminUnlocked = false;
+      appState.verifiedParentStudentId = null;
+      const school = getActiveSchool();
+      if (school) {
+        const savedStudentId = localStorage.getItem(`colecta_parent_link_${school.id}`);
+        if (savedStudentId && appState.students.some(st => st.id === savedStudentId && st.schoolId === school.id)) {
+          appState.verifiedParentStudentId = savedStudentId;
+        }
+      }
+      renderAll();
+    }
 
-      // Estado de suscripción activa o pausada
-      const isSuspended = !school.active;
-      document.getElementById('school-suspended-banner').classList.toggle('hidden', !isSuspended);
-      if (isSuspended) {
-        document.getElementById('view-admin').classList.add('hidden');
-        document.getElementById('view-parent').classList.add('hidden');
-        document.getElementById('view-photos').classList.add('hidden');
+    function requestAdminAccess(onSuccessCallback = null) {
+      const school = getActiveSchool();
+      if (!school) return;
+      if (!school.adminPin || appState.adminUnlocked) {
+        appState.adminUnlocked = true;
+        appState.currentRole = 'admin';
+        renderAll();
+        if (typeof onSuccessCallback === 'function') onSuccessCallback();
         return;
       }
-
-      // Botón PIN Admin
-      const pinBtn = document.getElementById('btn-pin-status');
-      if (pinBtn) {
-        pinBtn.innerHTML = school.admin_pin
-          ? `<span>🔐</span> PIN Admin: Activo`
-          : `<span>🔓</span> PIN Admin: Libre`;
-      }
-
-      updateRoleButtons();
-      renderEventSelectors();
-
-      document.getElementById('view-admin').classList.toggle('hidden', appState.currentRole !== 'admin');
-      document.getElementById('view-parent').classList.toggle('hidden', appState.currentRole !== 'parent');
-      document.getElementById('view-photos').classList.toggle('hidden', appState.currentRole !== 'photos');
-
-      if (appState.currentRole === 'admin') {
-        renderCobranzasDashboard();
-        renderReceiptsAdmin();
-        renderStudentsTable();
-      } else if (appState.currentRole === 'parent') {
-        renderParentPublicRoster();
-        restoreLinkedParentDevice();
-      } else if (appState.currentRole === 'photos') {
-        renderEventPhotos();
-      }
-    }
-
-    function updateRoleButtons() {
-      const roles = ['admin', 'parent', 'photos'];
-      roles.forEach(r => {
-        const btn = document.getElementById(`btn-mode-${r}`);
-        if (r === appState.currentRole) {
-          btn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1 bg-blue-600 text-white shadow';
-        } else {
-          btn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1 text-slate-300 hover:text-white';
-        }
-      });
+      openVerifyPinModal(onSuccessCallback);
     }
 
     function switchRole(role) {
@@ -1036,671 +1140,131 @@
     function switchAdminTab(tab) {
       appState.currentAdminTab = tab;
       ['cobranzas', 'comprobantes', 'alumnos'].forEach(t => {
-        document.getElementById(`admin-sub-${t}`).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById(`tab-admin-${t}`);
-        if (t === tab) {
-          btn.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white shadow-sm whitespace-nowrap transition';
-        } else {
-          btn.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 whitespace-nowrap transition flex items-center gap-1.5';
+        const panel = document.getElementById(`admin-sub-${t}`);
+        const active = t === tab;
+        if (btn) {
+          btn.className = active
+            ? 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white shadow-sm whitespace-nowrap transition flex items-center gap-1.5'
+            : 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 whitespace-nowrap transition flex items-center gap-1.5';
         }
+        if (panel) panel.classList.toggle('hidden', !active);
       });
-    }
-
-    function renderEventSelectors() {
-      const activeEv = getActiveEvent();
-      const optionsHtml = appState.events.length
-        ? appState.events.map(ev => `<option value="${ev.id}" ${activeEv && ev.id === activeEv.id ? 'selected' : ''}>${ev.name} (${formatARS(ev.amount)})</option>`).join('')
-        : '<option value="">Sin eventos creados</option>';
-
-      document.getElementById('admin-event-select').innerHTML = optionsHtml;
-      document.getElementById('parent-event-select').innerHTML = optionsHtml;
-
-      const photoFilterHtml = `<option value="all">Todos los eventos</option>` +
-        appState.events.map(ev => `<option value="${ev.id}">${ev.name}</option>`).join('');
-      document.getElementById('photos-event-filter').innerHTML = photoFilterHtml;
-      document.getElementById('photo-upload-event').innerHTML = optionsHtml;
-    }
-
-    async function changeActiveEvent(eventId) {
-      const school = getActiveSchool();
-      if (!school) return;
-      school.active_event_id = eventId;
-      await db.from('colegios').update({ active_event_id: eventId }).eq('id', school.id);
-      renderAll();
-    }
-
-    // =========================================================================
-    // 6. SEGURIDAD PIN ADMINISTRADOR
-    // =========================================================================
-    function requestAdminAccess() {
-      const school = getActiveSchool();
-      if (!school || !school.admin_pin || appState.adminUnlocked) {
-        switchRole('admin');
-        return;
-      }
-      document.getElementById('pin-modal-title').textContent = '🔐 Ingresar PIN de Administrador';
-      document.getElementById('pin-modal-desc').textContent = `Ingresá el PIN de ${school.name} para acceder al panel de cobranzas.`;
-      document.getElementById('pin-input-field').value = '';
-      document.getElementById('pin-modal-actions').innerHTML = `
-        <button onclick="closeModal('modal-pin')" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600">Cancelar</button>
-        <button onclick="verifyAdminPin()" class="px-5 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white">Desbloquear</button>
-      `;
-      openModal('modal-pin');
-    }
-
-    function verifyAdminPin() {
-      const school = getActiveSchool();
-      const entered = document.getElementById('pin-input-field').value.trim();
-      if (entered === school.admin_pin) {
-        appState.adminUnlocked = true;
-        closeModal('modal-pin');
-        switchRole('admin');
-        showToast('Panel Admin desbloqueado', 'success');
-      } else {
-        showToast('PIN incorrecto', 'error');
-      }
+      if (tab === 'cobranzas') renderCobranzasDashboard();
+      if (tab === 'comprobantes') renderReceiptsAdmin();
+      if (tab === 'alumnos') renderStudentsAdmin();
     }
 
     function openPinModal() {
       const school = getActiveSchool();
-      document.getElementById('pin-modal-title').textContent = '🔐 Configurar PIN Administrador';
-      document.getElementById('pin-modal-desc').textContent = 'Protegé el panel con un código de 4 a 6 dígitos para que las familias solo vean el Portal Padres.';
-      document.getElementById('pin-input-field').value = school.admin_pin || '';
-      document.getElementById('pin-modal-actions').innerHTML = `
-        ${school.admin_pin ? `<button onclick="saveAdminPin('')" class="px-3 py-2 rounded-xl text-xs font-bold bg-rose-50 text-rose-700">Quitar PIN</button>` : ''}
-        <button onclick="saveAdminPin(document.getElementById('pin-input-field').value)" class="px-5 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white">Guardar PIN</button>
+      if (!school) return;
+      document.getElementById('pin-modal-title').textContent = '🔐 Configurar PIN de Administrador';
+      document.getElementById('pin-modal-desc').textContent = school.adminPin
+        ? 'Actualmente hay un PIN activo. Ingresá uno nuevo para cambiarlo o dejá vacío y tocá Quitar PIN.'
+        : 'Definí un PIN numérico (4 a 6 dígitos) para proteger el acceso al panel de administrador.';
+      const input = document.getElementById('pin-input-field');
+      input.value = '';
+      const actions = document.getElementById('pin-modal-actions');
+      actions.innerHTML = `
+        ${school.adminPin ? '<button type="button" onclick="removeAdminPin()" class="px-3 py-2 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100">Quitar PIN</button>' : ''}
+        <button type="button" onclick="closeModal('modal-pin')" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100">Cancelar</button>
+        <button type="button" onclick="saveAdminPin()" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700">Guardar PIN</button>
       `;
       openModal('modal-pin');
+      setTimeout(() => input.focus(), 50);
     }
 
-    async function saveAdminPin(newPin) {
-      const clean = (newPin || '').trim();
-      const school = getActiveSchool();
-      school.admin_pin = clean || null;
-      await db.from('colegios').update({ admin_pin: school.admin_pin }).eq('id', school.id);
-      closeModal('modal-pin');
-      renderAll();
-      showToast(clean ? 'PIN de seguridad activado' : 'PIN eliminado', 'success');
-    }
-
-    // =========================================================================
-    // 7. CÁLCULO DE COBRANZAS, DEUDORES Y EXPORTACIÓN CSV
-    // =========================================================================
-    function getStudentEventTarget(studentId, event) {
-      if (!event) return 0;
-      const localMap = JSON.parse(localStorage.getItem(`ev_custom_${event.id}`) || '{}');
-      const dbMap = (event.custom_amounts && typeof event.custom_amounts === 'object') ? event.custom_amounts : {};
-      const merged = { ...dbMap, ...localMap };
-      if (Object.prototype.hasOwnProperty.call(merged, studentId) && merged[studentId] !== null && merged[studentId] !== undefined) {
-        return Math.max(0, Math.round(Number(merged[studentId])));
-      }
-      return Math.round(Number(event.amount) || 0);
-    }
-
-    function getStudentFinancials(studentId, event) {
-      if (!event) return { paid: 0, due: 0, target: 0, status: 'pending', isCustom: false, isExempt: false };
-      const approvedReceipts = appState.receipts.filter(r =>
-        r.student_id === studentId && r.event_id === event.id && r.status === 'approved'
-      );
-      const paid = approvedReceipts.reduce((acc, r) => acc + Math.round(Number(r.amount) || 0), 0);
-      const defaultTotal = Math.round(Number(event.amount) || 0);
-      const target = getStudentEventTarget(studentId, event);
-      const isCustom = target !== defaultTotal;
-      const isExempt = target === 0 && defaultTotal > 0;
-      const due = Math.max(0, target - paid);
-
-      let status = 'pending';
-      if (isExempt) status = 'exempt';
-      else if (paid >= target && target > 0) status = 'paid';
-      else if (paid > 0) status = 'partial';
-
-      return { paid, due, target, status, isCustom, isExempt };
-    }
-
-    function renderCobranzasDashboard() {
-      const event = getActiveEvent();
-      const tbody = document.getElementById('tbody-cobranzas');
-      const pendingReceiptsCount = appState.receipts.filter(r => (!event || r.event_id === event.id) && r.status === 'pending').length;
-      document.getElementById('badge-pending-count').textContent = pendingReceiptsCount;
-
-      if (!event) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400 text-sm">Creá un evento para comenzar a registrar cobranzas.</td></tr>`;
-        return;
-      }
-
-      const query = (document.getElementById('search-cobranzas').value || '').toLowerCase().trim();
-      const filterStatus = document.getElementById('filter-status-cobranzas').value;
-
-      let totalCollected = 0;
-      let totalExpected = 0;
-      let debtorsCount = 0;
-      let paidStudentsCount = 0;
-      let activeParticipantsCount = 0;
-
-      const rows = appState.students.map(stu => {
-        const fin = getStudentFinancials(stu.id, event);
-        totalCollected += fin.paid;
-        totalExpected += fin.target;
-        if (!fin.isExempt) {
-          activeParticipantsCount++;
-          if (fin.due > 0) debtorsCount++;
-          if (fin.status === 'paid') paidStudentsCount++;
-        }
-        return { stu, fin };
-      });
-
-      const totalPending = Math.max(0, totalExpected - totalCollected);
-      const pct = totalExpected > 0 ? Math.min(100, Math.round((totalCollected / totalExpected) * 100)) : 0;
-
-      document.getElementById('kpi-collected').textContent = formatARS(totalCollected);
-      document.getElementById('kpi-expected').textContent = `Meta: ${formatARS(totalExpected)}`;
-      document.getElementById('kpi-pending').textContent = formatARS(totalPending);
-      document.getElementById('kpi-debtors-count').textContent = `${debtorsCount} familias con saldo`;
-      document.getElementById('kpi-percent').textContent = `${pct}%`;
-      document.getElementById('kpi-progress-bar').style.width = `${pct}%`;
-      document.getElementById('kpi-paid-ratio').textContent = `${paidStudentsCount} / ${activeParticipantsCount}`;
-
-      const filtered = rows.filter(({ stu, fin }) => {
-        const matchesText = !query ||
-          stu.name.toLowerCase().includes(query) ||
-          stu.dni.includes(query) ||
-          stu.parent_name.toLowerCase().includes(query);
-        const matchesStatus = filterStatus === 'all' ||
-          (filterStatus === 'debtors' && fin.due > 0) ||
-          (filterStatus === 'paid' && fin.status === 'paid');
-        return matchesText && matchesStatus;
-      });
-
-      if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400 text-sm">No hay alumnos que coincidan con el filtro.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = filtered.map(({ stu, fin }) => {
-        const badgeHtml = fin.status === 'exempt'
-          ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-slate-200 text-slate-700">No participa</span>`
-          : fin.status === 'paid'
-            ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800">Pagado</span>`
-            : fin.status === 'partial'
-              ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800">Parcial</span>`
-              : `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-rose-100 text-rose-800">Pendiente</span>`;
-
-        const customTag = fin.isCustom && !fin.isExempt
-          ? `<div class="text-[10px] font-bold text-blue-600">Cuota especial: ${formatARS(fin.target)}</div>`
-          : '';
-
-        return `
-          <tr class="hover:bg-slate-50 transition ${fin.isExempt ? 'opacity-65' : ''}">
-            <td class="py-3 px-4">
-              <div class="font-bold text-slate-900">${escapeHtml(stu.name)}</div>
-              <div class="text-xs text-slate-400 tabular-nums">DNI: ${escapeHtml(stu.dni)}</div>
-              ${customTag}
-            </td>
-            <td class="py-3 px-4 font-medium text-slate-700">${escapeHtml(stu.parent_name)}</td>
-            <td class="py-3 px-4">
-              <button onclick="openWhatsAppModal('${stu.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold tabular-nums transition">
-                <span>💬</span> ${escapeHtml(stu.parent_phone)}
-              </button>
-            </td>
-            <td class="py-3 px-4 text-right font-bold text-emerald-700 tabular-nums">${formatARS(fin.paid)}</td>
-            <td class="py-3 px-4 text-right font-extrabold ${fin.due > 0 ? 'text-rose-600' : 'text-slate-400'} tabular-nums">${formatARS(fin.due)}</td>
-            <td class="py-3 px-4 text-center">${badgeHtml}</td>
-            <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
-              <button onclick="openStudentAdjustModal('${stu.id}')" class="px-2.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold transition" title="Editar monto individual o pagos">
-                ✏️ Ajustar
-              </button>
-              <button onclick="openManualPaymentModal('${stu.id}')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition" title="Cargar pago manual">
-                + Pago
-              </button>
-            </td>
-          </tr>
-        `;
-      }).join('');
-    }
-
-    function exportToCSV(mode) {
-      const event = getActiveEvent();
-      const school = getActiveSchool();
-      if (!event || !school) return;
-
-      const headers = ['Colegio', 'Evento', 'Alumno', 'DNI', 'Tutor', 'Celular', 'Valor Evento', 'Pagado', 'Adeuda', 'Estado'];
-      const lines = [headers.join(';')];
-
-      appState.students.forEach(stu => {
-        const fin = getStudentFinancials(stu.id, event);
-        if (mode === 'debtors' && fin.due <= 0) return;
-        const statusLabel = fin.status === 'paid' ? 'Pagado' : fin.status === 'partial' ? 'Parcial' : 'Pendiente';
-        lines.push([
-          school.name,
-          event.name,
-          stu.name,
-          stu.dni,
-          stu.parent_name,
-          stu.parent_phone,
-          event.amount,
-          fin.paid,
-          fin.due,
-          statusLabel
-        ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(';'));
-      });
-
-      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${school.code}_${event.name.replace(/\s+/g, '_')}_${mode}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('Archivo CSV descargado', 'success');
-    }
-
-    // =========================================================================
-    // 8. WHATSAPP DIRECTO Y LLAMADA
-    // =========================================================================
-    function openWhatsAppModal(studentId) {
-      const stu = appState.students.find(s => s.id === studentId);
-      const event = getActiveEvent();
-      const school = getActiveSchool();
-      if (!stu || !event) return;
-
-      const fin = getStudentFinancials(stu.id, event);
-      const cleanPhone = stu.parent_phone.replace(/\D/g, '');
-
-      document.getElementById('wa-parent-name').textContent = stu.parent_name;
-      document.getElementById('wa-student-name').textContent = stu.name;
-      document.getElementById('wa-phone-display').textContent = stu.parent_phone;
-
-      const defaultMsg = fin.due > 0
-        ? `Hola ${stu.parent_name}, te escribimos por ${school.name} (${school.grade}) respecto al evento "${event.name}". Por ${stu.name} registramos abonado ${formatARS(fin.paid)} y resta un saldo de ${formatARS(fin.due)}. Alias para transferir: ${event.alias || 'consultar'}. ¡Muchas gracias!`
-        : `Hola ${stu.parent_name}, te escribimos por ${school.name} (${school.grade}) para confirmar que el pago de ${stu.name} para "${event.name}" (${formatARS(fin.paid)}) ya se encuentra completo. ¡Muchas gracias!`;
-
-      const textarea = document.getElementById('wa-message-text');
-      textarea.value = defaultMsg;
-
-      const updateLinks = () => {
-        document.getElementById('wa-call-link').href = `tel:+${cleanPhone}`;
-        document.getElementById('wa-send-link').href = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(textarea.value)}`;
-      };
-      textarea.oninput = updateLinks;
-      updateLinks();
-
-      openModal('modal-whatsapp');
-    }
-
-    // =========================================================================
-    // 9. GESTIÓN DE COMPROBANTES (ADMIN Y PADRES)
-    // =========================================================================
-    function renderReceiptsAdmin() {
-      const event = getActiveEvent();
-      const filter = document.getElementById('filter-receipts-status').value;
-      const grid = document.getElementById('receipts-grid');
-
-      const list = appState.receipts.filter(r => {
-        const matchEv = !event || r.event_id === event.id;
-        const matchSt = filter === 'all' || r.status === filter;
-        return matchEv && matchSt;
-      });
-
-      if (list.length === 0) {
-        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-8 text-center text-slate-400 text-sm border border-slate-200">No hay comprobantes en esta categoría.</div>`;
-        return;
-      }
-
-      grid.innerHTML = list.map(rec => {
-        const stu = appState.students.find(s => s.id === rec.student_id) || { name: 'Alumno eliminado', parent_name: '-', parent_phone: '' };
-        const stBadge = rec.status === 'approved'
-          ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800">Aprobado</span>`
-          : rec.status === 'rejected'
-            ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-rose-100 text-rose-800">Rechazado</span>`
-            : `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800">Pendiente</span>`;
-
-        return `
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-            <div class="h-44 bg-slate-100 relative cursor-pointer group" onclick="openLightbox('${rec.image_url}', '${escapeHtml(stu.name)} - ${formatARS(rec.amount)}')">
-              <img src="${rec.image_url}" alt="Comprobante" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/400x300/e2e8f0/475569?text=Pago+Manual'" />
-              <span class="absolute bottom-2 right-2 bg-slate-900/75 text-white text-[11px] px-2 py-1 rounded-lg font-semibold">🔍 Ampliar</span>
-            </div>
-            <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
-              <div>
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-lg font-extrabold text-slate-900 tabular-nums">${formatARS(rec.amount)}</span>
-                  ${stBadge}
-                </div>
-                <p class="font-bold text-sm text-slate-800 mt-1">${escapeHtml(stu.name)}</p>
-                <p class="text-xs text-slate-500">Tutor: ${escapeHtml(stu.parent_name)}</p>
-                ${rec.note ? `<p class="text-xs text-slate-600 bg-slate-50 p-2 rounded-lg mt-2 italic">"${escapeHtml(rec.note)}"</p>` : ''}
-              </div>
-              <div class="flex gap-2 pt-2 border-t border-slate-100">
-                ${rec.status !== 'approved' ? `<button onclick="updateReceiptStatus('${rec.id}', 'approved')" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">✓ Aprobar</button>` : ''}
-                ${rec.status !== 'rejected' ? `<button onclick="updateReceiptStatus('${rec.id}', 'rejected')" class="flex-1 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">✕ Rechazar</button>` : ''}
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    async function updateReceiptStatus(receiptId, newStatus) {
-      const rec = appState.receipts.find(r => r.id === receiptId);
-      if (!rec) return;
-      rec.status = newStatus;
-      await db.from('comprobantes').update({ status: newStatus }).eq('id', receiptId);
-      renderAll();
-      showToast(newStatus === 'approved' ? 'Comprobante aprobado y sumado' : 'Comprobante rechazado', 'success');
-    }
-
-    function openManualPaymentModal(studentId) {
-      const stu = appState.students.find(s => s.id === studentId);
-      const event = getActiveEvent();
-      if (!stu || !event) return;
-      const fin = getStudentFinancials(stu.id, event);
-      document.getElementById('mp-student-id').value = stu.id;
-      document.getElementById('mp-student-name').textContent = stu.name;
-      document.getElementById('mp-amount').value = fin.due > 0 ? fin.due : event.amount;
-      openModal('modal-manual-payment');
-    }
-
-    async function saveManualPayment(e) {
-      e.preventDefault();
-      const school = getActiveSchool();
-      const event = getActiveEvent();
-      const studentId = document.getElementById('mp-student-id').value;
-      const amount = Math.round(Number(document.getElementById('mp-amount').value));
-      const note = document.getElementById('mp-note').value.trim();
-
-      const newRec = {
-        id: 'rec_' + Date.now(),
-        school_id: school.id,
-        student_id: studentId,
-        event_id: event.id,
-        amount,
-        status: 'approved',
-        image_url: 'https://placehold.co/600x400/ecfdf5/065f46?text=Pago+Registrado+por+Admin',
-        note
-      };
-
-      const { error } = await db.from('comprobantes').insert([newRec]);
-      if (error) {
-        showToast('Error al guardar pago', 'error');
-        return;
-      }
-      appState.receipts.unshift(newRec);
-      closeModal('modal-manual-payment');
-      renderAll();
-      showToast('Pago manual registrado', 'success');
-    }
-
-    // =========================================================================
-    // 10. PORTAL DE PADRES (PRIVACIDAD POR DNI Y SUBIDA A STORAGE)
-    // =========================================================================
-    function renderParentPublicRoster() {
-      const container = document.getElementById('parent-public-roster');
-      const count = appState.students.length;
-      container.textContent = `${count} ${count === 1 ? 'alumno inscripto' : 'alumnos inscriptos'}`;
-    }
-
-    function restoreLinkedParentDevice() {
+    function openVerifyPinModal(onSuccessCallback) {
       const school = getActiveSchool();
       if (!school) return;
-      const savedId = localStorage.getItem(`linked_student_${school.id}`);
-      if (!savedId) return;
-      const stu = appState.students.find(s => s.id === savedId);
-      if (!stu) {
-        localStorage.removeItem(`linked_student_${school.id}`);
-        return;
-      }
-      const cleanPhone = (stu.parent_phone || '').replace(/\D/g, '');
-      document.getElementById('parent-dni-input').value = stu.dni;
-      document.getElementById('parent-phone4-input').value = cleanPhone.slice(-4);
-      lookupStudentByDni(true);
-    }
-
-    function unlinkParentDevice() {
-      const school = getActiveSchool();
-      if (school) localStorage.removeItem(`linked_student_${school.id}`);
-      appState.verifiedParentStudentId = null;
-      document.getElementById('parent-dni-input').value = '';
-      document.getElementById('parent-phone4-input').value = '';
-      document.getElementById('parent-student-card').classList.add('hidden');
-      document.getElementById('btn-unlink-device').classList.add('hidden');
-      showToast('Celular desvinculado', 'info');
-    }
-
-    function lookupStudentByDni(silent = false) {
-      const dni = (document.getElementById('parent-dni-input').value || '').replace(/\D/g, '');
-      const phone4 = (document.getElementById('parent-phone4-input').value || '').replace(/\D/g, '');
-      const card = document.getElementById('parent-student-card');
-      const school = getActiveSchool();
-
-      if (!dni) {
-        card.classList.add('hidden');
-        return;
-      }
-
-      const stu = appState.students.find(s => s.dni.replace(/\D/g, '') === dni);
-      if (!stu) {
-        card.classList.add('hidden');
-        appState.verifiedParentStudentId = null;
-        if (!silent) showToast('No encontramos un alumno con ese DNI en este colegio', 'error');
-        return;
-      }
-
-      // Validación cruzada con los últimos 4 dígitos del teléfono registrado del tutor
-      const registeredPhoneDigits = (stu.parent_phone || '').replace(/\D/g, '');
-      const expectedLast4 = registeredPhoneDigits.slice(-4);
-
-      if (expectedLast4 && phone4 !== expectedLast4) {
-        card.classList.add('hidden');
-        appState.verifiedParentStudentId = null;
-        if (!silent) {
-          showToast(phone4.length < 4
-            ? 'Ingresá los últimos 4 dígitos del celular registrado para validar identidad'
-            : 'Los últimos 4 dígitos del celular no coinciden con los registrados para este alumno', 'error');
+      document.getElementById('pin-modal-title').textContent = '🔒 Ingresar PIN de Administrador';
+      document.getElementById('pin-modal-desc').textContent = `Ingresá el PIN de ${school.name} para continuar.`;
+      const input = document.getElementById('pin-input-field');
+      input.value = '';
+      const actions = document.getElementById('pin-modal-actions');
+      actions.innerHTML = `
+        <button type="button" onclick="closeModal('modal-pin')" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100">Cancelar</button>
+        <button type="button" id="btn-confirm-verify-pin" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700">Desbloquear</button>
+      `;
+      openModal('modal-pin');
+      setTimeout(() => input.focus(), 50);
+      document.getElementById('btn-confirm-verify-pin').onclick = () => {
+        const entered = input.value.trim();
+        if (entered === String(school.adminPin)) {
+          appState.adminUnlocked = true;
+          appState.currentRole = 'admin';
+          closeModal('modal-pin');
+          renderAll();
+          showToast('Acceso de administrador desbloqueado', 'success');
+          if (typeof onSuccessCallback === 'function') onSuccessCallback();
+        } else {
+          showToast('PIN incorrecto', 'error');
         }
-        return;
-      }
-
-      // Vincular este celular al alumno verificado
-      if (school) {
-        localStorage.setItem(`linked_student_${school.id}`, stu.id);
-      }
-      document.getElementById('btn-unlink-device').classList.remove('hidden');
-
-      appState.verifiedParentStudentId = stu.id;
-      const eventId = document.getElementById('parent-event-select').value;
-      const event = appState.events.find(e => e.id === eventId) || getActiveEvent();
-      if (!event) return;
-
-      const fin = getStudentFinancials(stu.id, event);
-
-      document.getElementById('p-student-name').textContent = stu.name;
-      document.getElementById('p-parent-info').textContent = `Tutor: ${stu.parent_name} • DNI: ${stu.dni}`;
-      document.getElementById('p-event-total').textContent = formatARS(fin.target);
-      document.getElementById('p-event-paid').textContent = formatARS(fin.paid);
-      document.getElementById('p-event-due').textContent = formatARS(fin.due);
-      document.getElementById('p-event-alias').textContent = event.alias || 'Consultar con el administrador';
-
-      const statusBadge = document.getElementById('p-status-badge');
-      if (fin.status === 'exempt') {
-        statusBadge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-slate-200 text-slate-700';
-        statusBadge.textContent = 'No participa';
-      } else if (fin.status === 'paid') {
-        statusBadge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800';
-        statusBadge.textContent = '✓ Al Día';
-      } else if (fin.status === 'partial') {
-        statusBadge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-800';
-        statusBadge.textContent = 'Pago Parcial';
-      } else {
-        statusBadge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-800';
-        statusBadge.textContent = 'Pendiente';
-      }
-
-      // Historial propio de comprobantes
-      const myReceipts = appState.receipts.filter(r => r.student_id === stu.id && r.event_id === event.id);
-      const listEl = document.getElementById('p-my-receipts-list');
-      if (myReceipts.length === 0) {
-        listEl.innerHTML = `<p class="text-xs text-slate-400">Todavía no enviaste comprobantes para este evento.</p>`;
-      } else {
-        listEl.innerHTML = myReceipts.map(r => {
-          const stText = r.status === 'approved' ? '✅ Aprobado' : r.status === 'rejected' ? '❌ Rechazado' : '⏳ En revisión';
-          return `
-            <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
-              <div>
-                <span class="font-extrabold text-slate-800 tabular-nums">${formatARS(r.amount)}</span>
-                <span class="text-slate-500 ml-2">${escapeHtml(r.note || 'Comprobante adjunto')}</span>
-              </div>
-              <span class="font-bold">${stText}</span>
-            </div>
-          `;
-        }).join('');
-      }
-
-      card.classList.remove('hidden');
-    }
-
-    async function submitParentReceipt(e) {
-      e.preventDefault();
-      if (!appState.verifiedParentStudentId) return;
-
-      const btn = document.getElementById('btn-submit-receipt');
-      const fileInput = document.getElementById('p-receipt-file');
-      const file = fileInput.files[0];
-      if (!file) return;
-
-      btn.disabled = true;
-      btn.textContent = 'Subiendo comprobante a la nube...';
-
-      try {
-        const school = getActiveSchool();
-        const eventId = document.getElementById('parent-event-select').value;
-        const amount = Math.round(Number(document.getElementById('p-receipt-amount').value));
-        const note = document.getElementById('p-receipt-note').value.trim();
-
-        const compressedBlob = await compressImageToBlob(file, 1000, 0.78);
-        const filePath = `${school.id}/comprobantes/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.jpg`;
-
-        const { error: uploadErr } = await db.storage
-          .from(STORAGE_BUCKET)
-          .upload(filePath, compressedBlob, { contentType: 'image/jpeg' });
-        if (uploadErr) throw uploadErr;
-
-        const { data: pubData } = db.storage.from(STORAGE_BUCKET).getPublicUrl(filePath);
-
-        const newRec = {
-          id: 'rec_' + Date.now(),
-          school_id: school.id,
-          student_id: appState.verifiedParentStudentId,
-          event_id: eventId,
-          amount,
-          status: 'pending',
-          image_url: pubData.publicUrl,
-          note
-        };
-
-        const { error: insErr } = await db.from('comprobantes').insert([newRec]);
-        if (insErr) throw insErr;
-
-        appState.receipts.unshift(newRec);
-        e.target.reset();
-        lookupStudentByDni();
-        showToast('¡Comprobante enviado! El administrador lo revisará.', 'success');
-      } catch (err) {
-        console.error(err);
-        showToast('No se pudo subir el comprobante. Intentá nuevamente.', 'error');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Enviar Comprobante al Administrador';
-      }
-    }
-
-    function copyAliasText() {
-      const text = document.getElementById('p-event-alias').textContent;
-      copyToClipboard(text, 'Alias copiado al portapapeles');
-    }
-
-    // =========================================================================
-    // 11. CRUD DE ALUMNOS Y EVENTOS
-    // =========================================================================
-    function renderStudentsTable() {
-      const tbody = document.getElementById('tbody-alumnos');
-      if (!appState.students.length) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400 text-sm">Aún no hay alumnos cargados en este colegio.</td></tr>`;
-        return;
-      }
-      tbody.innerHTML = appState.students.map(stu => `
-        <tr class="hover:bg-slate-50">
-          <td class="py-3 px-4 font-bold text-slate-900">${escapeHtml(stu.name)}</td>
-          <td class="py-3 px-4 tabular-nums text-slate-600">${escapeHtml(stu.dni)}</td>
-          <td class="py-3 px-4 text-slate-700">${escapeHtml(stu.parent_name)}</td>
-          <td class="py-3 px-4 tabular-nums text-slate-700">${escapeHtml(stu.parent_phone)}</td>
-          <td class="py-3 px-4 text-right space-x-1">
-            <button onclick="openStudentModal('${stu.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Editar</button>
-            <button onclick="deleteStudent('${stu.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs font-bold text-rose-700">Eliminar</button>
-          </td>
-        </tr>
-      `).join('');
-    }
-
-    function openStudentModal(studentId = null) {
-      const stu = studentId ? appState.students.find(s => s.id === studentId) : null;
-      document.getElementById('modal-student-title').textContent = stu ? 'Editar Alumno' : 'Cargar Nuevo Alumno';
-      document.getElementById('stu-id').value = stu ? stu.id : '';
-      document.getElementById('stu-name').value = stu ? stu.name : '';
-      document.getElementById('stu-dni').value = stu ? stu.dni : '';
-      document.getElementById('stu-parent').value = stu ? stu.parent_name : '';
-      document.getElementById('stu-phone').value = stu ? stu.parent_phone : '';
-      openModal('modal-student');
-    }
-
-    async function saveStudent(e) {
-      e.preventDefault();
-      const school = getActiveSchool();
-      const id = document.getElementById('stu-id').value;
-      const cleanDni = document.getElementById('stu-dni').value.replace(/\D/g, '');
-
-      if (!cleanDni) {
-        showToast('Ingresá un DNI numérico válido', 'error');
-        return;
-      }
-
-      // Validar DNI duplicado dentro del mismo colegio (excluyendo al mismo alumno si se está editando)
-      const duplicate = appState.students.find(s => s.dni.replace(/\D/g, '') === cleanDni && s.id !== id);
-      if (duplicate) {
-        showToast(`El DNI ${cleanDni} ya está registrado para ${duplicate.name}`, 'error');
-        return;
-      }
-
-      const payload = {
-        school_id: school.id,
-        name: document.getElementById('stu-name').value.trim(),
-        dni: cleanDni,
-        parent_name: document.getElementById('stu-parent').value.trim(),
-        parent_phone: document.getElementById('stu-phone').value.trim()
       };
-
-      if (id) {
-        await db.from('alumnos').update(payload).eq('id', id);
-        const idx = appState.students.findIndex(s => s.id === id);
-        if (idx >= 0) appState.students[idx] = { ...appState.students[idx], ...payload };
-      } else {
-        const newStu = { id: 'stu_' + Date.now(), ...payload };
-        await db.from('alumnos').insert([newStu]);
-        appState.students.push(newStu);
-      }
-
-      closeModal('modal-student');
-      renderAll();
-      showToast('Alumno guardado en la nube', 'success');
     }
 
-    async function deleteStudent(id) {
-      await db.from('alumnos').delete().eq('id', id);
-      appState.students = appState.students.filter(s => s.id !== id);
-      renderAll();
-      showToast('Alumno eliminado', 'success');
+    async function saveAdminPin() {
+      const school = getActiveSchool();
+      if (!school) return;
+      const pin = document.getElementById('pin-input-field').value.trim();
+      if (!/^\d{4,6}$/.test(pin)) {
+        showToast('Ingresá entre 4 y 6 números', 'error');
+        return;
+      }
+      school.adminPin = pin;
+      appState.adminUnlocked = true;
+      await db.from('colegios').update({ admin_pin: pin }).eq('id', school.id);
+      closeModal('modal-pin');
+      renderPinButton(school);
+      showToast('PIN de administrador guardado', 'success');
+    }
+
+    async function removeAdminPin() {
+      const school = getActiveSchool();
+      if (!school) return;
+      school.adminPin = '';
+      appState.adminUnlocked = true;
+      await db.from('colegios').update({ admin_pin: null }).eq('id', school.id);
+      closeModal('modal-pin');
+      renderPinButton(school);
+      showToast('PIN eliminado', 'info');
+    }
+
+    function renderPinButton(school) {
+      const btn = document.getElementById('btn-pin-status');
+      if (!btn || !school) return;
+      if (school.adminPin) {
+        btn.innerHTML = '<span>🔐</span> PIN Admin: Activo';
+        btn.className = 'px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition flex items-center gap-1.5';
+      } else {
+        btn.innerHTML = '<span>🔓</span> PIN Admin: Libre';
+        btn.className = 'px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center gap-1.5';
+      }
+    }
+
+    function copySchoolInviteLink() {
+      const school = getActiveSchool();
+      if (!school) return;
+      const baseUrl = window.location.origin + window.location.pathname;
+      const inviteUrl = `${baseUrl}?colegio=${encodeURIComponent(school.code)}`;
+      copyToClipboard(inviteUrl, 'Link para padres copiado');
+    }
+
+    // =========================================================================
+    // 6. EVENTOS Y AJUSTES INDIVIDUALES POR ALUMNO
+    // =========================================================================
+    async function changeActiveEvent(eventId) {
+      const school = getActiveSchool();
+      if (!school) return;
+      school.activeEventId = eventId;
+      await db.from('colegios').update({ active_event_id: eventId }).eq('id', school.id);
+      renderCobranzasDashboard();
+      renderReceiptsAdmin();
     }
 
     function openEventModal() {
+      const school = getActiveSchool();
+      if (!school) return;
       document.getElementById('modal-event-title').textContent = 'Crear Nuevo Evento';
       document.getElementById('btn-submit-event').textContent = 'Crear Evento';
       document.getElementById('btn-delete-event').classList.add('hidden');
@@ -1714,18 +1278,19 @@
     }
 
     function openEditEventModal() {
-      const ev = getActiveEvent();
-      if (!ev) {
-        showToast('No hay evento seleccionado para editar', 'error');
+      const school = getActiveSchool();
+      const ev = getActiveEvent(school);
+      if (!school || !ev) {
+        showToast('Creá un evento primero para poder editarlo', 'error');
         return;
       }
       document.getElementById('modal-event-title').textContent = '✏️ Editar Evento';
       document.getElementById('btn-submit-event').textContent = 'Guardar Cambios';
       document.getElementById('btn-delete-event').classList.remove('hidden');
       document.getElementById('ev-id').value = ev.id;
-      document.getElementById('ev-name').value = ev.name || '';
-      document.getElementById('ev-date').value = ev.date || new Date().toISOString().split('T')[0];
-      document.getElementById('ev-amount').value = ev.amount || 0;
+      document.getElementById('ev-name').value = ev.name;
+      document.getElementById('ev-date').value = ev.date || '';
+      document.getElementById('ev-amount').value = ev.amount;
       document.getElementById('ev-alias').value = ev.alias || '';
       document.getElementById('ev-desc').value = ev.description || '';
       openModal('modal-event');
@@ -1734,441 +1299,703 @@
     async function saveEvent(e) {
       e.preventDefault();
       const school = getActiveSchool();
+      if (!school) return;
+
       const existingId = document.getElementById('ev-id').value;
-      const payload = {
-        name: document.getElementById('ev-name').value.trim(),
-        date: document.getElementById('ev-date').value,
-        amount: Math.round(Number(document.getElementById('ev-amount').value)),
-        alias: document.getElementById('ev-alias').value.trim(),
-        description: document.getElementById('ev-desc').value.trim()
-      };
+      const name = document.getElementById('ev-name').value.trim();
+      const date = document.getElementById('ev-date').value;
+      const amount = Math.max(0, Number(document.getElementById('ev-amount').value || 0));
+      const alias = document.getElementById('ev-alias').value.trim();
+      const description = document.getElementById('ev-desc').value.trim();
 
       if (existingId) {
-        const { error } = await db.from('eventos').update(payload).eq('id', existingId);
-        if (error) {
-          showToast('Error al actualizar el evento', 'error');
-          return;
-        }
-        const idx = appState.events.findIndex(ev => ev.id === existingId);
-        if (idx >= 0) appState.events[idx] = { ...appState.events[idx], ...payload };
-        closeModal('modal-event');
-        renderAll();
-        showToast('Evento actualizado correctamente', 'success');
+        const ev = appState.events.find(item => item.id === existingId);
+        if (!ev) return;
+        ev.name = name;
+        ev.date = date;
+        ev.amount = amount;
+        ev.alias = alias;
+        ev.description = description;
+        await db.from('eventos').update({
+          name,
+          date,
+          amount,
+          alias,
+          description
+        }).eq('id', ev.id);
+        showToast('Evento actualizado', 'success');
       } else {
+        const newId = 'ev-' + Date.now();
         const newEv = {
-          id: 'ev_' + Date.now(),
-          school_id: school.id,
-          ...payload
+          id: newId,
+          schoolId: school.id,
+          name,
+          date,
+          amount,
+          alias,
+          description,
+          customAmounts: {}
         };
-
-        await db.from('eventos').insert([newEv]);
-        school.active_event_id = newEv.id;
-        await db.from('colegios').update({ active_event_id: newEv.id }).eq('id', school.id);
-
-        appState.events.unshift(newEv);
-        closeModal('modal-event');
-        renderAll();
-        showToast('Evento creado correctamente', 'success');
+        appState.events.push(newEv);
+        school.activeEventId = newId;
+        await db.from('eventos').insert({
+          id: newId,
+          school_id: school.id,
+          name,
+          date,
+          amount,
+          alias,
+          description,
+          custom_amounts: {}
+        });
+        await db.from('colegios').update({ active_event_id: newId }).eq('id', school.id);
+        showToast('Evento creado', 'success');
       }
+
+      closeModal('modal-event');
+      renderEventSelectors(school);
+      renderCobranzasDashboard();
     }
 
     async function deleteActiveEvent() {
-      const evId = document.getElementById('ev-id').value;
       const school = getActiveSchool();
-      if (!evId || !school) return;
-
-      await db.from('eventos').delete().eq('id', evId);
+      const evId = document.getElementById('ev-id').value;
+      if (!school || !evId) return;
       appState.events = appState.events.filter(e => e.id !== evId);
-      const nextEvId = appState.events[0]?.id || null;
-      school.active_event_id = nextEvId;
-      await db.from('colegios').update({ active_event_id: nextEvId }).eq('id', school.id);
-
+      appState.receipts = appState.receipts.filter(r => r.eventId !== evId);
+      const remaining = getSchoolEvents(school.id);
+      school.activeEventId = remaining[0] ? remaining[0].id : '';
+      await db.from('eventos').delete().eq('id', evId);
+      await db.from('colegios').update({ active_event_id: school.activeEventId || null }).eq('id', school.id);
       closeModal('modal-event');
-      renderAll();
-      showToast('Evento eliminado', 'success');
+      renderEventSelectors(school);
+      renderCobranzasDashboard();
+      showToast('Evento eliminado', 'info');
     }
 
-    // =========================================================================
-    // 11B. AJUSTE INDIVIDUAL POR ALUMNO Y EDICIÓN DE PAGOS
-    // =========================================================================
     function openStudentAdjustModal(studentId) {
-      const stu = appState.students.find(s => s.id === studentId);
-      const event = getActiveEvent();
-      if (!stu || !event) return;
-
-      const fin = getStudentFinancials(stu.id, event);
-      document.getElementById('adj-student-id').value = stu.id;
-      document.getElementById('adj-subtitle').textContent = `${stu.name} • Evento: ${event.name}`;
-      document.getElementById('adj-default-hint').textContent = `Valor general: ${formatARS(event.amount)}`;
-      document.getElementById('adj-custom-amount').value = fin.target;
-
-      renderStudentPaymentsInAdjustModal(stu.id, event.id);
-      openModal('modal-student-event-adjust');
-    }
-
-    function renderStudentPaymentsInAdjustModal(studentId, eventId) {
-      const container = document.getElementById('adj-payments-list');
-      const list = appState.receipts.filter(r => r.student_id === studentId && r.event_id === eventId);
-
-      if (!list.length) {
-        container.innerHTML = `<p class="text-xs text-slate-400 bg-slate-50 p-3 rounded-xl border border-slate-100">Este alumno no tiene pagos registrados en este evento.</p>`;
+      const school = getActiveSchool();
+      const ev = getActiveEvent(school);
+      const student = appState.students.find(s => s.id === studentId);
+      if (!ev || !student) {
+        showToast('Seleccioná un evento activo primero', 'error');
         return;
       }
 
-      container.innerHTML = list.map(r => {
-        const statusLabel = r.status === 'approved' ? 'Aprobado' : r.status === 'rejected' ? 'Rechazado' : 'Pendiente';
-        const statusColor = r.status === 'approved' ? 'text-emerald-700 bg-emerald-50' : r.status === 'rejected' ? 'text-rose-700 bg-rose-50' : 'text-amber-700 bg-amber-50';
-        return `
-          <div class="p-3 rounded-xl border border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <span class="text-[11px] font-extrabold px-2 py-0.5 rounded ${statusColor}">${statusLabel}</span>
-              <input type="number" id="edit-rec-amt-${r.id}" value="${Math.round(Number(r.amount) || 0)}" min="0" step="1" class="w-28 px-2.5 py-1 rounded-lg border border-slate-300 text-xs font-extrabold tabular-nums" />
-            </div>
-            <div class="flex items-center gap-1.5">
-              <button type="button" onclick="updateSingleReceiptAmount('${r.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
-                Guardar
-              </button>
-              <button type="button" onclick="deleteSingleReceipt('${r.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">
-                Borrar
-              </button>
-            </div>
-          </div>
-        `;
-      }).join('');
+      document.getElementById('adj-student-id').value = student.id;
+      document.getElementById('adj-subtitle').textContent = `${student.name} (DNI ${student.dni}) • ${ev.name}`;
+      document.getElementById('adj-default-hint').textContent = `Valor general: ${formatCurrency(ev.amount)}`;
+      document.getElementById('adj-custom-amount').value = getStudentTargetAmount(ev, student.id);
+
+      renderAdjustPaymentsList(ev.id, student.id);
+      openModal('modal-student-event-adjust');
     }
 
-    async function persistCustomAmountMap(event, studentId, newTargetOrNull) {
-      const localMap = JSON.parse(localStorage.getItem(`ev_custom_${event.id}`) || '{}');
-      const dbMap = (event.custom_amounts && typeof event.custom_amounts === 'object') ? { ...event.custom_amounts } : {};
-      const merged = { ...dbMap, ...localMap };
-
-      if (newTargetOrNull === null) {
-        delete merged[studentId];
-      } else {
-        merged[studentId] = Math.max(0, Math.round(Number(newTargetOrNull)));
+    function renderAdjustPaymentsList(eventId, studentId) {
+      const listEl = document.getElementById('adj-payments-list');
+      const items = appState.receipts.filter(r => r.eventId === eventId && r.studentId === studentId && r.status === 'approved');
+      if (!items.length) {
+        listEl.innerHTML = '<p class="text-xs text-slate-400 py-2">No hay pagos aprobados registrados para este alumno en el evento.</p>';
+        return;
       }
+      listEl.innerHTML = items.map(r => `
+        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+          <div>
+            <span class="font-extrabold text-emerald-700 tabular-nums">${formatCurrency(r.amount)}</span>
+            <span class="text-slate-500 ml-1.5">${escapeHtml(r.note || 'Pago registrado')}</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="editApprovedPayment('${r.id}')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 font-bold text-slate-700 hover:bg-slate-100">Editar</button>
+            <button type="button" onclick="deleteApprovedPayment('${r.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 font-bold text-rose-700 hover:bg-rose-100">Borrar</button>
+          </div>
+        </div>
+      `).join('');
+    }
 
-      localStorage.setItem(`ev_custom_${event.id}`, JSON.stringify(merged));
-      event.custom_amounts = merged;
-      await db.from('eventos').update({ custom_amounts: merged }).eq('id', event.id);
+    async function persistCustomAmounts(ev) {
+      await db.from('eventos').update({ custom_amounts: ev.customAmounts || {} }).eq('id', ev.id);
+      renderCobranzasDashboard();
     }
 
     async function saveStudentCustomAmount() {
+      const school = getActiveSchool();
+      const ev = getActiveEvent(school);
       const studentId = document.getElementById('adj-student-id').value;
-      const event = getActiveEvent();
-      if (!studentId || !event) return;
-
-      const val = Math.max(0, Math.round(Number(document.getElementById('adj-custom-amount').value)));
-      await persistCustomAmountMap(event, studentId, val);
-      renderAll();
+      const val = Math.max(0, Number(document.getElementById('adj-custom-amount').value || 0));
+      if (!ev || !studentId) return;
+      ev.customAmounts = ev.customAmounts || {};
+      ev.customAmounts[studentId] = val;
+      await persistCustomAmounts(ev);
       showToast('Monto individual actualizado', 'success');
     }
 
     async function markStudentDroppedOut() {
       document.getElementById('adj-custom-amount').value = 0;
       await saveStudentCustomAmount();
-      showToast('Alumno dado de baja de este evento ($0)', 'info');
     }
 
     async function resetStudentCustomAmount() {
+      const school = getActiveSchool();
+      const ev = getActiveEvent(school);
       const studentId = document.getElementById('adj-student-id').value;
-      const event = getActiveEvent();
-      if (!studentId || !event) return;
-
-      await persistCustomAmountMap(event, studentId, null);
-      document.getElementById('adj-custom-amount').value = event.amount;
-      renderAll();
-      showToast('Valor general restaurado', 'success');
+      if (!ev || !studentId || !ev.customAmounts) return;
+      delete ev.customAmounts[studentId];
+      document.getElementById('adj-custom-amount').value = ev.amount;
+      await persistCustomAmounts(ev);
+      showToast('Restaurado al valor general del evento', 'info');
     }
 
-    async function updateSingleReceiptAmount(receiptId) {
-      const input = document.getElementById(`edit-rec-amt-${receiptId}`);
-      if (!input) return;
-      const newAmt = Math.max(0, Math.round(Number(input.value)));
-
+    async function editApprovedPayment(receiptId) {
       const rec = appState.receipts.find(r => r.id === receiptId);
       if (!rec) return;
-
-      rec.amount = newAmt;
-      await db.from('comprobantes').update({ amount: newAmt }).eq('id', receiptId);
-      renderAll();
-      showToast('Importe del pago actualizado', 'success');
+      const nextVal = prompt('Nuevo importe del pago ($):', String(rec.amount));
+      if (nextVal === null) return;
+      const numeric = Number(nextVal);
+      if (!Number.isFinite(numeric) || numeric <= 0) {
+        showToast('Ingresá un monto válido mayor a 0', 'error');
+        return;
+      }
+      rec.amount = numeric;
+      await db.from('comprobantes').update({ amount: numeric }).eq('id', rec.id);
+      renderAdjustPaymentsList(rec.eventId, rec.studentId);
+      renderCobranzasDashboard();
+      showToast('Pago modificado', 'success');
     }
 
-    async function deleteSingleReceipt(receiptId) {
+    async function deleteApprovedPayment(receiptId) {
       const rec = appState.receipts.find(r => r.id === receiptId);
       if (!rec) return;
-      const studentId = rec.student_id;
-      const eventId = rec.event_id;
-
-      await db.from('comprobantes').delete().eq('id', receiptId);
       appState.receipts = appState.receipts.filter(r => r.id !== receiptId);
-      renderStudentPaymentsInAdjustModal(studentId, eventId);
-      renderAll();
-      showToast('Pago eliminado', 'success');
+      await db.from('comprobantes').delete().eq('id', receiptId);
+      renderAdjustPaymentsList(rec.eventId, rec.studentId);
+      renderCobranzasDashboard();
+      showToast('Pago eliminado', 'info');
     }
 
     // =========================================================================
-    // 12. ÁLBUM DE FOTOS DEL EVENTO
+    // 7. ALUMNOS (BLOQUEO DE DNI DUPLICADO) Y PAGOS MANUALES
     // =========================================================================
-    function renderEventPhotos() {
-      const filter = document.getElementById('photos-event-filter').value;
-      const grid = document.getElementById('photos-gallery-grid');
+    function openStudentModal(studentId = null) {
+      const stu = studentId ? appState.students.find(s => s.id === studentId) : null;
+      document.getElementById('modal-student-title').textContent = stu ? 'Editar Alumno' : 'Cargar Alumno';
+      document.getElementById('stu-id').value = stu ? stu.id : '';
+      document.getElementById('stu-name').value = stu ? stu.name : '';
+      document.getElementById('stu-dni').value = stu ? stu.dni : '';
+      document.getElementById('stu-parent').value = stu ? stu.parentName : '';
+      document.getElementById('stu-phone').value = stu ? stu.phone : '';
+      openModal('modal-student');
+    }
 
-      const list = appState.photos.filter(p => filter === 'all' || p.event_id === filter);
-      if (!list.length) {
-        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-10 text-center text-slate-400 text-sm border border-slate-200">Todavía no hay fotos subidas en este álbum. ¡Subí la primera!</div>`;
+    async function saveStudent(e) {
+      e.preventDefault();
+      const school = getActiveSchool();
+      if (!school) return;
+
+      const idInput = document.getElementById('stu-id').value;
+      const name = document.getElementById('stu-name').value.trim();
+      const dni = document.getElementById('stu-dni').value.replace(/\D/g, '').trim();
+      const parentName = document.getElementById('stu-parent').value.trim();
+      const phone = document.getElementById('stu-phone').value.replace(/\D/g, '').trim();
+
+      if (!dni) {
+        showToast('Ingresá un DNI válido', 'error');
         return;
       }
 
-      grid.innerHTML = list.map(ph => {
-        const ev = appState.events.find(e => e.id === ph.event_id);
-        return `
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-            <div class="h-56 bg-slate-100 relative cursor-pointer" onclick="openLightbox('${ph.image_url}', '${escapeHtml(ph.caption)}')">
-              <img src="${ph.image_url}" alt="${escapeHtml(ph.caption)}" class="w-full h-full object-cover" />
+      const duplicate = appState.students.find(
+        st => st.schoolId === school.id && String(st.dni) === dni && st.id !== idInput
+      );
+      if (duplicate) {
+        showToast(`El DNI ${dni} ya está registrado en ${duplicate.name}`, 'error');
+        return;
+      }
+
+      if (idInput) {
+        const existing = appState.students.find(s => s.id === idInput);
+        if (!existing) return;
+        existing.name = name;
+        existing.dni = dni;
+        existing.parentName = parentName;
+        existing.phone = phone;
+        await db.from('alumnos').update({
+          name,
+          dni,
+          parent_name: parentName,
+          phone
+        }).eq('id', existing.id);
+        showToast('Datos del alumno actualizados', 'success');
+      } else {
+        const newId = 'stu-' + Date.now();
+        const newStu = { id: newId, schoolId: school.id, name, dni, parentName, phone };
+        appState.students.push(newStu);
+        await db.from('alumnos').insert({
+          id: newId,
+          school_id: school.id,
+          name,
+          dni,
+          parent_name: parentName,
+          phone
+        });
+        showToast('Alumno agregado a la nómina', 'success');
+      }
+
+      closeModal('modal-student');
+      renderStudentsAdmin();
+      renderCobranzasDashboard();
+    }
+
+    async function deleteStudent(studentId) {
+      appState.students = appState.students.filter(s => s.id !== studentId);
+      appState.receipts = appState.receipts.filter(r => r.studentId !== studentId);
+      await db.from('alumnos').delete().eq('id', studentId);
+      renderStudentsAdmin();
+      renderCobranzasDashboard();
+      showToast('Alumno eliminado', 'info');
+    }
+
+    function openManualPaymentModal(studentId) {
+      const student = appState.students.find(s => s.id === studentId);
+      if (!student) return;
+      document.getElementById('mp-student-id').value = student.id;
+      document.getElementById('mp-student-name').textContent = `${student.name} (DNI ${student.dni})`;
+      document.getElementById('mp-amount').value = '';
+      document.getElementById('mp-note').value = 'Pago en efectivo registrado por Admin';
+      openModal('modal-manual-payment');
+    }
+
+    async function saveManualPayment(e) {
+      e.preventDefault();
+      const school = getActiveSchool();
+      const ev = getActiveEvent(school);
+      const studentId = document.getElementById('mp-student-id').value;
+      const amount = Number(document.getElementById('mp-amount').value || 0);
+      const note = document.getElementById('mp-note').value.trim();
+
+      if (!school || !ev || !studentId || amount <= 0) return;
+
+      const rec = {
+        id: 'rec-' + Date.now(),
+        schoolId: school.id,
+        eventId: ev.id,
+        studentId,
+        amount,
+        note,
+        imageUrl: '',
+        status: 'approved',
+        createdAt: new Date().toISOString()
+      };
+      appState.receipts.push(rec);
+      await db.from('comprobantes').insert({
+        id: rec.id,
+        school_id: rec.schoolId,
+        event_id: rec.eventId,
+        student_id: rec.studentId,
+        amount: rec.amount,
+        note: rec.note,
+        image_url: rec.imageUrl,
+        status: rec.status,
+        created_at: rec.createdAt
+      });
+
+      closeModal('modal-manual-payment');
+      renderCobranzasDashboard();
+      renderReceiptsAdmin();
+      showToast('Pago registrado correctamente', 'success');
+    }
+
+    // =========================================================================
+    // 8. RENDERIZADO DE COBRANZAS, COMPROBANTES Y ALUMNOS
+    // =========================================================================
+    function renderEventSelectors(school) {
+      const events = school ? getSchoolEvents(school.id) : [];
+      const activeEv = getActiveEvent(school);
+
+      const adminSel = document.getElementById('admin-event-select');
+      const parentSel = document.getElementById('parent-event-select');
+      const photoFilter = document.getElementById('photos-event-filter');
+      const photoUploadSel = document.getElementById('photo-upload-event');
+
+      const optionsHtml = events.length
+        ? events.map(ev => `<option value="${escapeHtml(ev.id)}" ${activeEv && ev.id === activeEv.id ? 'selected' : ''}>${escapeHtml(ev.name)} (${formatCurrency(ev.amount)})</option>`).join('')
+        : '<option value="">Sin eventos creados</option>';
+
+      if (adminSel) adminSel.innerHTML = optionsHtml;
+      if (parentSel) parentSel.innerHTML = optionsHtml;
+      if (photoFilter) photoFilter.innerHTML = '<option value="all">Todos los eventos</option>' + optionsHtml;
+      if (photoUploadSel) photoUploadSel.innerHTML = optionsHtml;
+    }
+
+    function renderCobranzasDashboard() {
+      const school = getActiveSchool();
+      const ev = getActiveEvent(school);
+      const students = school ? getSchoolStudents(school.id) : [];
+      const search = (document.getElementById('search-cobranzas')?.value || '').toLowerCase().trim();
+      const statusFilter = document.getElementById('filter-status-cobranzas')?.value || 'all';
+
+      let totalExpected = 0;
+      let totalCollected = 0;
+      let totalPending = 0;
+      let debtorsCount = 0;
+      let upToDateCount = 0;
+
+      const rows = students.map(stu => {
+        const target = ev ? getStudentTargetAmount(ev, stu.id) : 0;
+        const paid = ev ? getStudentApprovedPaid(ev.id, stu.id) : 0;
+        const due = Math.max(0, target - paid);
+
+        totalExpected += target;
+        totalCollected += Math.min(paid, target);
+        totalPending += due;
+
+        let statusLabel = 'Al Día';
+        let statusClass = 'bg-emerald-100 text-emerald-800';
+        let stateKey = 'paid';
+
+        if (target === 0 && paid === 0) {
+          statusLabel = 'No Participa';
+          statusClass = 'bg-slate-100 text-slate-600';
+          upToDateCount += 1;
+        } else if (due <= 0) {
+          statusLabel = 'Pagado';
+          statusClass = 'bg-emerald-100 text-emerald-800';
+          upToDateCount += 1;
+        } else if (paid > 0) {
+          statusLabel = 'Parcial';
+          statusClass = 'bg-amber-100 text-amber-800';
+          debtorsCount += 1;
+          stateKey = 'debtors';
+        } else {
+          statusLabel = 'Pendiente';
+          statusClass = 'bg-rose-100 text-rose-800';
+          debtorsCount += 1;
+          stateKey = 'debtors';
+        }
+
+        return { stu, target, paid, due, statusLabel, statusClass, stateKey };
+      });
+
+      const pct = totalExpected > 0 ? Math.min(100, Math.round((totalCollected / totalExpected) * 100)) : 0;
+      document.getElementById('kpi-collected').textContent = formatCurrency(totalCollected);
+      document.getElementById('kpi-expected').textContent = `Meta: ${formatCurrency(totalExpected)}`;
+      document.getElementById('kpi-pending').textContent = formatCurrency(totalPending);
+      document.getElementById('kpi-debtors-count').textContent = `${debtorsCount} ${debtorsCount === 1 ? 'familia con saldo' : 'familias con saldo'}`;
+      document.getElementById('kpi-percent').textContent = `${pct}%`;
+      document.getElementById('kpi-progress-bar').style.width = `${pct}%`;
+      document.getElementById('kpi-paid-ratio').textContent = `${upToDateCount} / ${students.length}`;
+
+      const filtered = rows.filter(item => {
+        const matchesSearch = !search
+          || item.stu.name.toLowerCase().includes(search)
+          || String(item.stu.dni).toLowerCase().includes(search)
+          || item.stu.parentName.toLowerCase().includes(search);
+        const matchesStatus = statusFilter === 'all' || item.stateKey === statusFilter;
+        return matchesSearch && matchesStatus;
+      });
+
+      const tbody = document.getElementById('tbody-cobranzas');
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-slate-400 text-xs">No hay alumnos que coincidan con el filtro.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(item => `
+        <tr class="hover:bg-slate-50/80 transition">
+          <td class="py-3 px-4">
+            <div class="font-bold text-slate-900">${escapeHtml(item.stu.name)}</div>
+            <div class="text-xs text-slate-400 tabular-nums">DNI ${escapeHtml(item.stu.dni)}</div>
+          </td>
+          <td class="py-3 px-4 text-xs font-medium text-slate-700">${escapeHtml(item.stu.parentName)}</td>
+          <td class="py-3 px-4">
+            <button onclick="openWhatsAppModal('${item.stu.id}', ${item.due})" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold tabular-nums transition">
+              💬 ${escapeHtml(item.stu.phone || 'Sin cel')}
+            </button>
+          </td>
+          <td class="py-3 px-4 text-right font-extrabold text-emerald-700 tabular-nums">${formatCurrency(item.paid)}</td>
+          <td class="py-3 px-4 text-right font-extrabold ${item.due > 0 ? 'text-rose-600' : 'text-slate-400'} tabular-nums">${formatCurrency(item.due)}</td>
+          <td class="py-3 px-4 text-center">
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold ${item.statusClass}">${item.statusLabel}</span>
+          </td>
+          <td class="py-3 px-4 text-right">
+            <div class="inline-flex items-center gap-1.5">
+              <button onclick="openManualPaymentModal('${item.stu.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">+ Pago</button>
+              <button onclick="openStudentAdjustModal('${item.stu.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">✏️ Ajustar</button>
             </div>
-            <div class="p-3.5 flex-1 flex flex-col justify-between gap-2">
-              <div>
-                <span class="text-[10px] font-bold uppercase text-blue-600">${ev ? escapeHtml(ev.name) : 'Evento'}</span>
-                <p class="font-bold text-sm text-slate-900 mt-0.5">${escapeHtml(ph.caption)}</p>
-                <p class="text-[11px] text-slate-400 mt-0.5">Por: ${escapeHtml(ph.uploaded_by || 'Familia')}</p>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderReceiptsAdmin() {
+      const school = getActiveSchool();
+      const ev = getActiveEvent(school);
+      const statusFilter = document.getElementById('filter-receipts-status')?.value || 'all';
+      const pendingCount = school
+        ? appState.receipts.filter(r => r.schoolId === school.id && (!ev || r.eventId === ev.id) && r.status === 'pending').length
+        : 0;
+      const badge = document.getElementById('badge-pending-count');
+      if (badge) badge.textContent = String(pendingCount);
+
+      const grid = document.getElementById('receipts-grid');
+      if (!grid || !school) return;
+
+      const list = appState.receipts.filter(r => {
+        if (r.schoolId !== school.id) return false;
+        if (ev && r.eventId !== ev.id) return false;
+        return statusFilter === 'all' || r.status === statusFilter;
+      });
+
+      if (!list.length) {
+        grid.innerHTML = '<div class="col-span-full bg-white rounded-2xl p-8 text-center text-xs text-slate-400 border border-slate-200">No hay comprobantes en esta categoría.</div>';
+        return;
+      }
+
+      grid.innerHTML = list.map(r => {
+        const stu = appState.students.find(s => s.id === r.studentId);
+        const stBadge = r.status === 'approved'
+          ? 'bg-emerald-100 text-emerald-800'
+          : r.status === 'rejected'
+            ? 'bg-rose-100 text-rose-800'
+            : 'bg-amber-100 text-amber-800';
+        const stText = r.status === 'approved' ? 'Aprobado' : r.status === 'rejected' ? 'Rechazado' : 'Pendiente';
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col justify-between">
+            <div>
+              ${r.imageUrl ? `<img src="${escapeHtml(r.imageUrl)}" onclick="openLightbox('${escapeHtml(r.imageUrl)}', '${escapeHtml(stu ? stu.name : '')} - ${formatCurrency(r.amount)}')" alt="Comprobante" class="w-full h-44 object-cover cursor-pointer bg-slate-100" />` : '<div class="h-24 bg-slate-100 flex items-center justify-center text-xs text-slate-400">Sin imagen adjunta</div>'}
+              <div class="p-4 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-extrabold text-slate-900 text-sm">${escapeHtml(stu ? stu.name : 'Alumno')}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${stBadge}">${stText}</span>
+                </div>
+                <p class="text-lg font-extrabold text-emerald-700 tabular-nums">${formatCurrency(r.amount)}</p>
+                ${r.note ? `<p class="text-xs text-slate-600">${escapeHtml(r.note)}</p>` : ''}
               </div>
-              <div class="flex items-center justify-between pt-2 border-t border-slate-100">
-                <a href="${ph.image_url}" download target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-blue-600 hover:underline">⬇️ Descargar</a>
-                ${appState.currentRole === 'admin' ? `<button onclick="deletePhoto('${ph.id}')" class="text-xs font-bold text-rose-600 hover:underline">Eliminar</button>` : ''}
-              </div>
+            </div>
+            <div class="px-4 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+              <button onclick="updateReceiptStatus('${r.id}', 'rejected')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">Rechazar</button>
+              <button onclick="updateReceiptStatus('${r.id}', 'approved')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Aprobar</button>
             </div>
           </div>
         `;
       }).join('');
     }
 
-    function openPhotoUploadModal() {
-      if (!appState.events.length) {
-        showToast('Primero creá un evento para subir fotos', 'error');
+    async function updateReceiptStatus(receiptId, newStatus) {
+      const rec = appState.receipts.find(r => r.id === receiptId);
+      if (!rec) return;
+      rec.status = newStatus;
+      await db.from('comprobantes').update({ status: newStatus }).eq('id', receiptId);
+      renderReceiptsAdmin();
+      renderCobranzasDashboard();
+      showToast(newStatus === 'approved' ? 'Comprobante aprobado' : 'Comprobante rechazado', 'success');
+    }
+
+    function renderStudentsAdmin() {
+      const school = getActiveSchool();
+      const tbody = document.getElementById('tbody-alumnos');
+      if (!tbody || !school) return;
+      const students = getSchoolStudents(school.id);
+
+      if (!students.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-slate-400 text-xs">Todavía no cargaste alumnos en este colegio.</td></tr>';
         return;
       }
-      openModal('modal-photo-upload');
-    }
 
-    async function saveEventPhoto(e) {
-      e.preventDefault();
-      const btn = document.getElementById('btn-save-photo');
-      const file = document.getElementById('photo-upload-file').files[0];
-      if (!file) return;
-
-      btn.disabled = true;
-      btn.textContent = 'Subiendo foto...';
-
-      try {
-        const school = getActiveSchool();
-        const eventId = document.getElementById('photo-upload-event').value;
-        const caption = document.getElementById('photo-upload-caption').value.trim();
-        const author = document.getElementById('photo-upload-author').value.trim();
-
-        const compressedBlob = await compressImageToBlob(file, 1280, 0.82);
-        const filePath = `${school.id}/fotos/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.jpg`;
-
-        const { error: upErr } = await db.storage
-          .from(STORAGE_BUCKET)
-          .upload(filePath, compressedBlob, { contentType: 'image/jpeg' });
-        if (upErr) throw upErr;
-
-        const { data: pubData } = db.storage.from(STORAGE_BUCKET).getPublicUrl(filePath);
-
-        const newPhoto = {
-          id: 'pho_' + Date.now(),
-          school_id: school.id,
-          event_id: eventId,
-          image_url: pubData.publicUrl,
-          caption,
-          uploaded_by: author
-        };
-
-        const { error: insErr } = await db.from('fotos_evento').insert([newPhoto]);
-        if (insErr) throw insErr;
-
-        appState.photos.unshift(newPhoto);
-        e.target.reset();
-        closeModal('modal-photo-upload');
-        renderEventPhotos();
-        showToast('Foto publicada en el álbum', 'success');
-      } catch (err) {
-        console.error(err);
-        showToast('Error al subir la foto', 'error');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Publicar Foto';
-      }
-    }
-
-    async function deletePhoto(id) {
-      await db.from('fotos_evento').delete().eq('id', id);
-      appState.photos = appState.photos.filter(p => p.id !== id);
-      renderEventPhotos();
-      showToast('Foto eliminada', 'success');
-    }
-
-    // =========================================================================
-    // 13. GESTIÓN MULTI-COLEGIO (PANEL SÚPER-ADMIN SAAS Y LOGO)
-    // =========================================================================
-    function openSchoolLogoModal() {
-      const school = getActiveSchool();
-      if (!school) return;
-      openModal('modal-school-logo');
-    }
-
-    async function saveSchoolLogo(e) {
-      e.preventDefault();
-      const school = getActiveSchool();
-      const file = document.getElementById('school-logo-file').files[0];
-      if (!school || !file) return;
-
-      const btn = document.getElementById('btn-save-school-logo');
-      btn.disabled = true;
-      btn.textContent = 'Guardando logo...';
-
-      try {
-        const compressedBlob = await compressImageToBlob(file, 800, 0.85);
-        const filePath = `${school.id}/logo_${Date.now()}.jpg`;
-
-        const { error: upErr } = await db.storage
-          .from(STORAGE_BUCKET)
-          .upload(filePath, compressedBlob, { contentType: 'image/jpeg' });
-        if (upErr) throw upErr;
-
-        const { data: pubData } = db.storage.from(STORAGE_BUCKET).getPublicUrl(filePath);
-        const logoUrl = pubData.publicUrl;
-
-        localStorage.setItem(`school_logo_${school.id}`, logoUrl);
-        school.logo_url = logoUrl;
-        await db.from('colegios').update({ logo_url: logoUrl }).eq('id', school.id);
-
-        e.target.reset();
-        closeModal('modal-school-logo');
-        renderAll();
-        showToast('Logo institucional actualizado en la nube', 'success');
-      } catch (err) {
-        console.error(err);
-        showToast('Error al subir el logo', 'error');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Guardar Logo';
-      }
-    }
-
-    async function resetSchoolLogo() {
-      const school = getActiveSchool();
-      if (!school) return;
-      localStorage.removeItem(`school_logo_${school.id}`);
-      school.logo_url = null;
-      await db.from('colegios').update({ logo_url: null }).eq('id', school.id);
-      closeModal('modal-school-logo');
-      renderAll();
-      showToast('Escudo restaurado por defecto', 'info');
-    }
-
-    function openSuperAdminModal() {
-      renderSuperAdminSchoolsList();
-      openModal('modal-superadmin');
-    }
-
-    function renderSuperAdminSchoolsList() {
-      const listEl = document.getElementById('superadmin-schools-list');
-      listEl.innerHTML = appState.schools.map(s => `
-        <div class="p-3 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-white">
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="font-extrabold text-sm text-slate-900">${escapeHtml(s.name)}</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">${escapeHtml(s.code)}</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded ${s.active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
-                ${s.active ? 'Activo' : 'Pausado'}
-              </span>
-            </div>
-            <p class="text-xs text-slate-500">${escapeHtml(s.grade)}</p>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <button onclick="switchSchool('${s.id}'); closeModal('modal-superadmin');" class="px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold">Entrar</button>
-            <button onclick="toggleSchoolActive('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">
-              ${s.active ? 'Pausar' : 'Activar'}
-            </button>
-          </div>
-        </div>
+      tbody.innerHTML = students.map(stu => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-4 font-bold text-slate-900">${escapeHtml(stu.name)}</td>
+          <td class="py-3 px-4 tabular-nums text-slate-700">${escapeHtml(stu.dni)}</td>
+          <td class="py-3 px-4 text-slate-700">${escapeHtml(stu.parentName)}</td>
+          <td class="py-3 px-4 tabular-nums text-slate-700">${escapeHtml(stu.phone)}</td>
+          <td class="py-3 px-4 text-right space-x-1.5">
+            <button onclick="openStudentModal('${stu.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Editar</button>
+            <button onclick="deleteStudent('${stu.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">Eliminar</button>
+          </td>
+        </tr>
       `).join('');
     }
 
-    async function createNewSchool(e) {
-      e.preventDefault();
-      const name = document.getElementById('new-sch-name').value.trim();
-      const grade = document.getElementById('new-sch-grade').value.trim();
-      const code = document.getElementById('new-sch-code').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-      const color = document.getElementById('new-sch-color').value;
-
-      if (!code) {
-        showToast('Ingresá un código válido sin espacios', 'error');
+    function exportToCSV(mode) {
+      const school = getActiveSchool();
+      const ev = getActiveEvent(school);
+      if (!school || !ev) {
+        showToast('No hay evento activo para exportar', 'error');
         return;
       }
+      const students = getSchoolStudents(school.id);
+      const headers = ['Alumno', 'DNI', 'Padre/Madre', 'Celular', 'Monto Evento', 'Pagado', 'Adeuda', 'Estado'];
+      const lines = [headers.join(';')];
 
-      const newSchool = {
-        id: 'sch_' + Date.now(),
-        code,
-        name,
-        grade,
-        color,
-        active: true,
-        admin_pin: null,
-        active_event_id: null
-      };
+      students.forEach(stu => {
+        const target = getStudentTargetAmount(ev, stu.id);
+        const paid = getStudentApprovedPaid(ev.id, stu.id);
+        const due = Math.max(0, target - paid);
+        const state = due <= 0 ? 'Al Dia' : (paid > 0 ? 'Parcial' : 'Pendiente');
+        if (mode === 'debtors' && due <= 0) return;
 
-      const { error } = await db.from('colegios').insert([newSchool]);
-      if (error) {
-        showToast('Ese código de colegio ya existe', 'error');
-        return;
-      }
+        const row = [
+          `"${stu.name.replace(/"/g, '""')}"`,
+          `"${stu.dni}"`,
+          `"${stu.parentName.replace(/"/g, '""')}"`,
+          `"${stu.phone}"`,
+          target,
+          paid,
+          due,
+          `"${state}"`
+        ];
+        lines.push(row.join(';'));
+      });
 
-      appState.schools.push(newSchool);
-      e.target.reset();
-      renderSuperAdminSchoolsList();
-      await switchSchool(newSchool.id);
-      showToast(`Colegio ${name} creado`, 'success');
+      const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${school.code || 'colegio'}-${mode}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Archivo CSV descargado', 'success');
     }
 
-    async function toggleSchoolActive(schoolId) {
-      const sch = appState.schools.find(s => s.id === schoolId);
-      if (!sch) return;
-      sch.active = !sch.active;
-      await db.from('colegios').update({ active: sch.active }).eq('id', schoolId);
-      renderSuperAdminSchoolsList();
-      renderAll();
-    }
-
-    async function switchSchool(schoolId) {
-      appState.activeSchoolId = schoolId;
-      appState.adminUnlocked = false;
-      appState.verifiedParentStudentId = null;
-      localStorage.setItem('colecta_last_school_id', schoolId);
-      await loadSchoolData(schoolId);
-    }
-
-    function copySchoolInviteLink() {
+    // =========================================================================
+    // 9. PORTAL DE PADRES (VALIDACIÓN DOBLE: DNI + ÚLTIMOS 4 DÍGITOS CELULAR)
+    // =========================================================================
+    function renderParentPortal() {
       const school = getActiveSchool();
       if (!school) return;
-      const url = new URL(window.location.href);
-      url.searchParams.set('colegio', school.code);
-      copyToClipboard(url.toString(), `Link de ${school.name} copiado para compartir`);
+      const students = getSchoolStudents(school.id);
+      document.getElementById('parent-public-roster').textContent = `${students.length} ${students.length === 1 ? 'alumno inscripto' : 'alumnos inscriptos'}`;
+
+      const unlinkBtn = document.getElementById('btn-unlink-device');
+      if (appState.verifiedParentStudentId) {
+        unlinkBtn.classList.remove('hidden');
+        const linkedStu = students.find(s => s.id === appState.verifiedParentStudentId);
+        if (linkedStu) {
+          document.getElementById('parent-dni-input').value = linkedStu.dni;
+          renderVerifiedStudentCard(linkedStu);
+          return;
+        }
+      } else {
+        unlinkBtn.classList.add('hidden');
+      }
+      document.getElementById('parent-student-card').classList.add('hidden');
+    }
+
+    function lookupStudentByDni() {
+      const school = getActiveSchool();
+      if (!school) return;
+      const dniInput = (document.getElementById('parent-dni-input')?.value || '').replace(/\D/g, '').trim();
+      const phone4Input = (document.getElementById('parent-phone4-input')?.value || '').replace(/\D/g, '').trim();
+
+      if (!dniInput) {
+        showToast('Ingresá el DNI del alumno', 'error');
+        return;
+      }
+
+      const student = getSchoolStudents(school.id).find(s => String(s.dni) === dniInput);
+      if (!student) {
+        document.getElementById('parent-student-card').classList.add('hidden');
+        showToast('No se encontró un alumno con ese DNI en este colegio', 'error');
+        return;
+      }
+
+      // Si ya está vinculado este mismo alumno en el dispositivo, permitir ver directo
+      if (appState.verifiedParentStudentId === student.id && !phone4Input) {
+        renderVerifiedStudentCard(student);
+        return;
+      }
+
+      const expectedLast4 = String(student.phone || '').slice(-4);
+      if (!phone4Input || phone4Input.length < 4 || phone4Input !== expectedLast4) {
+        document.getElementById('parent-student-card').classList.add('hidden');
+        showToast('Verificá los últimos 4 dígitos del celular registrado', 'error');
+        return;
+      }
+
+      appState.verifiedParentStudentId = student.id;
+      localStorage.setItem(`colecta_parent_link_${school.id}`, student.id);
+      document.getElementById('btn-unlink-device').classList.remove('hidden');
+      document.getElementById('parent-phone4-input').value = '';
+      renderVerifiedStudentCard(student);
+      showToast('Identidad verificada correctamente', 'success');
+    }
+
+    function unlinkParentDevice() {
+      const school = getActiveSchool();
+      if (school) {
+        localStorage.removeItem(`colecta_parent_link_${school.id}`);
+      }
+      appState.verifiedParentStudentId = null;
+      document.getElementById('parent-dni-input').value = '';
+      document.getElementById('parent-phone4-input').value = '';
+      document.getElementById('parent-student-card').classList.add('hidden');
+      document.getElementById('btn-unlink-device').classList.add('hidden');
+      showToast('Celular desvinculado', 'info');
+    }
+
+    function renderVerifiedStudentCard(student) {
+      const school = getActiveSchool();
+      const eventId = document.getElementById('parent-event-select')?.value || getActiveEvent(school)?.id;
+      const ev = appState.events.find(e => e.id === eventId);
+
+      document.getElementById('parent-student-card').classList.remove('hidden');
+      document.getElementById('p-student-name').textContent = `${student.name} (DNI ${student.dni})`;
+      document.getElementById('p-parent-info').textContent = `Responsable: ${student.parentName}`;
+
+      const target = ev ? getStudentTargetAmount(ev, student.id) : 0;
+      const paid = ev ? getStudentApprovedPaid(ev.id, student.id) : 0;
+      const due = Math.max(0, target - paid);
+
+      document.getElementById('p-event-total').textContent = formatCurrency(target);
+      document.getElementById('p-event-paid').textContent = formatCurrency(paid);
+      document.getElementById('p-event-due').textContent = formatCurrency(due);
+
+      const badge = document.getElementById('p-status-badge');
+      if (due <= 0) {
+        badge.textContent = 'Al Día';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800';
+      } else {
+        badge.textContent = 'Saldo Pendiente';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-800';
+      }
+
+      document.getElementById('p-event-alias').textContent = ev && ev.alias ? ev.alias : 'Consultar alias con el organizador';
+
+      const myReceipts = appState.receipts.filter(r => r.studentId === student.id && (!ev || r.eventId === ev.id));
+      const listEl = document.getElementById('p-my-receipts-list');
+      if (!myReceipts.length) {
+        listEl.innerHTML = '<p class="text-xs text-slate-400">Aún no enviaste comprobantes para este evento.</p>';
+      } else {
+        listEl.innerHTML = myReceipts.map(r => {
+          const stLabel = r.status === 'approved' ? 'Aprobado' : r.status === 'rejected' ? 'Rechazado' : 'En revisión';
+          const stColor = r.status === 'approved' ? 'text-emerald-700 bg-emerald-50' : r.status === 'rejected' ? 'text-rose-700 bg-rose-50' : 'text-amber-700 bg-amber-50';
+          return `
+            <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+              <div>
+                <span class="font-extrabold text-slate-900 tabular-nums">${formatCurrency(r.amount)}</span>
+                ${r.note ? `<span class="text-slate-500 ml-1.5">${escapeHtml(r.note)}</span>` : ''}
+              </div>
+              <span class="px-2 py-0.5 rounded-full font-bold ${stColor}">${stLabel}</span>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function copyAliasText() {
+      const txt = document.getElementById('p-event-alias')?.textContent || '';
+      if (txt) copyToClipboard(txt, 'Alias / CBU copiado');
     }
 
     // =========================================================================
-    // 14. UTILIDADES DE INTERFAZ, COMPRESIÓN DE IMAGEN Y PORTAPAPELES
+    // 10. COMPRESIÓN DE IMAGEN, SUBIDA A STORAGE Y COMPROBANTES DE PADRES
     // =========================================================================
-    function compressImageToBlob(file, maxWidth = 1000, quality = 0.8) {
+    async function compressImageToBlob(file, maxWidth = 1100, quality = 0.78) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = ev => {
           const img = new Image();
           img.onload = () => {
-            const scale = Math.min(1, maxWidth / img.width);
+            const scale = img.width > maxWidth ? maxWidth / img.width : 1;
             const canvas = document.createElement('canvas');
             canvas.width = Math.round(img.width * scale);
             canvas.height = Math.round(img.height * scale);
@@ -2176,7 +2003,7 @@
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
             canvas.toBlob(blob => {
               if (blob) resolve(blob);
-              else reject(new Error('Error comprimiendo imagen'));
+              else reject(new Error('No se pudo comprimir la imagen'));
             }, 'image/jpeg', quality);
           };
           img.onerror = reject;
@@ -2187,12 +2014,157 @@
       });
     }
 
-    function openModal(id) {
-      document.getElementById(id).classList.remove('hidden');
+    async function uploadImageToBucket(folder, file) {
+      const blob = await compressImageToBlob(file);
+      const filePath = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+      const { error } = await db.storage.from(STORAGE_BUCKET).upload(filePath, blob, {
+        contentType: 'image/jpeg',
+        upsert: false
+      });
+      if (error) throw error;
+      const { data } = db.storage.from(STORAGE_BUCKET).getPublicUrl(filePath);
+      return data.publicUrl;
     }
 
-    function closeModal(id) {
-      document.getElementById(id).classList.add('hidden');
+    async function submitParentReceipt(e) {
+      e.preventDefault();
+      const school = getActiveSchool();
+      const student = appState.students.find(s => s.id === appState.verifiedParentStudentId);
+      const eventId = document.getElementById('parent-event-select')?.value || getActiveEvent(school)?.id;
+      const amount = Number(document.getElementById('p-receipt-amount').value || 0);
+      const file = document.getElementById('p-receipt-file').files[0];
+      const note = document.getElementById('p-receipt-note').value.trim();
+
+      if (!school || !student || !eventId || amount <= 0 || !file) {
+        showToast('Completá el monto y adjuntá el comprobante', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('btn-submit-receipt');
+      btn.disabled = true;
+      btn.textContent = 'Subiendo comprobante...';
+
+      try {
+        const imageUrl = await uploadImageToBucket(`comprobantes/${school.id}`, file);
+        const rec = {
+          id: 'rec-' + Date.now(),
+          schoolId: school.id,
+          eventId,
+          studentId: student.id,
+          amount,
+          note,
+          imageUrl,
+          status: 'pending',
+          createdAt: new Date().toISOString()
+        };
+        appState.receipts.push(rec);
+        await db.from('comprobantes').insert({
+          id: rec.id,
+          school_id: rec.schoolId,
+          event_id: rec.eventId,
+          student_id: rec.studentId,
+          amount: rec.amount,
+          note: rec.note,
+          image_url: rec.imageUrl,
+          status: rec.status,
+          created_at: rec.createdAt
+        });
+
+        e.target.reset();
+        renderVerifiedStudentCard(student);
+        renderReceiptsAdmin();
+        showToast('Comprobante enviado para revisión', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Error al subir el comprobante', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Enviar Comprobante al Administrador';
+      }
+    }
+
+    // =========================================================================
+    // 11. ÁLBUM DE FOTOS COMPARTIDO
+    // =========================================================================
+    function openPhotoUploadModal() {
+      const school = getActiveSchool();
+      renderEventSelectors(school);
+      document.getElementById('photo-upload-caption').value = '';
+      document.getElementById('photo-upload-author').value = '';
+      document.getElementById('photo-upload-file').value = '';
+      openModal('modal-photo-upload');
+    }
+
+    async function saveEventPhoto(e) {
+      e.preventDefault();
+      const school = getActiveSchool();
+      const eventId = document.getElementById('photo-upload-event').value;
+      const file = document.getElementById('photo-upload-file').files[0];
+      const caption = document.getElementById('photo-upload-caption').value.trim();
+      const author = document.getElementById('photo-upload-author').value.trim();
+
+      if (!school || !eventId || !file) return;
+
+      const btn = document.getElementById('btn-save-photo');
+      btn.disabled = true;
+      btn.textContent = 'Publicando...';
+
+      try {
+        const imageUrl = await uploadImageToBucket(`fotos/${school.id}`, file);
+        const photo = {
+          id: 'pho-' + Date.now(),
+          schoolId: school.id,
+          eventId,
+          imageUrl,
+          caption,
+          author,
+          createdAt: new Date().toISOString()
+        };
+        appState.photos.unshift(photo);
+        await db.from('fotos_evento').insert({
+          id: photo.id,
+          school_id: photo.schoolId,
+          event_id: photo.eventId,
+          image_url: photo.imageUrl,
+          caption: photo.caption,
+          author: photo.author,
+          created_at: photo.createdAt
+        });
+
+        closeModal('modal-photo-upload');
+        renderEventPhotos();
+        showToast('Foto publicada en el álbum', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('No se pudo publicar la foto', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Publicar Foto';
+      }
+    }
+
+    function renderEventPhotos() {
+      const school = getActiveSchool();
+      const grid = document.getElementById('photos-gallery-grid');
+      if (!grid || !school) return;
+
+      const filterVal = document.getElementById('photos-event-filter')?.value || 'all';
+      const list = appState.photos.filter(p => p.schoolId === school.id && (filterVal === 'all' || p.eventId === filterVal));
+
+      if (!list.length) {
+        grid.innerHTML = '<div class="col-span-full bg-white rounded-2xl p-8 text-center text-xs text-slate-400 border border-slate-200">Todavía no hay fotos subidas en este álbum.</div>';
+        return;
+      }
+
+      grid.innerHTML = list.map(p => `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <img src="${escapeHtml(p.imageUrl)}" onclick="openLightbox('${escapeHtml(p.imageUrl)}', '${escapeHtml(p.caption)}')" alt="${escapeHtml(p.caption)}" class="w-full h-52 object-cover cursor-pointer bg-slate-100" />
+          <div class="p-3.5">
+            <p class="text-sm font-bold text-slate-900">${escapeHtml(p.caption)}</p>
+            <p class="text-[11px] text-slate-500 mt-1">Por ${escapeHtml(p.author || 'Familia')}</p>
+          </div>
+        </div>
+      `).join('');
     }
 
     function openLightbox(src, caption) {
@@ -2201,48 +2173,235 @@
       openModal('modal-lightbox');
     }
 
-    function copyToClipboard(text, successMsg) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
+    // =========================================================================
+    // 12. WHATSAPP DIRECTO, LOGO DEL COLEGIO Y PANEL MULTI-COLEGIO
+    // =========================================================================
+    function openWhatsAppModal(studentId, dueAmount) {
+      const school = getActiveSchool();
+      const ev = getActiveEvent(school);
+      const stu = appState.students.find(s => s.id === studentId);
+      if (!stu) return;
+
+      document.getElementById('wa-parent-name').textContent = stu.parentName;
+      document.getElementById('wa-student-name').textContent = stu.name;
+      document.getElementById('wa-phone-display').textContent = stu.phone || 'Sin número';
+
+      const eventName = ev ? ev.name : 'el evento escolar';
+      const msg = dueAmount > 0
+        ? `Hola ${stu.parentName}, te escribimos desde ${school ? school.name : 'el colegio'} por ${eventName} de ${stu.name}. El saldo pendiente actual es de ${formatCurrency(dueAmount)}. ¡Gracias!`
+        : `Hola ${stu.parentName}, te escribimos desde ${school ? school.name : 'el colegio'} por ${eventName} de ${stu.name}. ¡Gracias!`;
+
+      const ta = document.getElementById('wa-message-text');
+      ta.value = msg;
+
+      const cleanPhone = String(stu.phone || '').replace(/\D/g, '');
+      document.getElementById('wa-call-link').href = cleanPhone ? `tel:${cleanPhone}` : '#';
+
+      const updateWaLink = () => {
+        const encoded = encodeURIComponent(ta.value);
+        document.getElementById('wa-send-link').href = cleanPhone
+          ? `https://wa.me/${cleanPhone}?text=${encoded}`
+          : `https://wa.me/?text=${encoded}`;
+      };
+      updateWaLink();
+      ta.oninput = updateWaLink;
+
+      openModal('modal-whatsapp');
+    }
+
+    function openSchoolLogoModal() {
+      if (appState.isParentInviteMode) return;
+      requestAdminAccess(() => {
+        document.getElementById('school-logo-file').value = '';
+        openModal('modal-school-logo');
+      });
+    }
+
+    async function saveSchoolLogo(e) {
+      e.preventDefault();
+      const school = getActiveSchool();
+      const file = document.getElementById('school-logo-file').files[0];
+      if (!school || !file) return;
+
+      const btn = document.getElementById('btn-save-school-logo');
+      btn.disabled = true;
+      btn.textContent = 'Guardando...';
+
       try {
-        document.execCommand('copy');
-        showToast(successMsg || 'Copiado', 'success');
-      } catch (e) {
-        showToast('No se pudo copiar automáticamente', 'error');
+        const logoUrl = await uploadImageToBucket(`logos/${school.id}`, file);
+        school.logoUrl = logoUrl;
+        await db.from('colegios').update({ logo_url: logoUrl }).eq('id', school.id);
+        closeModal('modal-school-logo');
+        renderHeaderBranding(school);
+        showToast('Logo del colegio actualizado', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('No se pudo guardar el logo', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Guardar Logo';
       }
-      document.body.removeChild(ta);
     }
 
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toast-container');
-      const toast = document.createElement('div');
-      const colors = type === 'success'
-        ? 'bg-emerald-900 text-white border-emerald-700'
-        : type === 'error'
-          ? 'bg-rose-900 text-white border-rose-700'
-          : 'bg-slate-900 text-white border-slate-700';
-
-      toast.className = `${colors} border px-4 py-3 rounded-xl shadow-lg text-xs font-bold fade-in pointer-events-auto`;
-      toast.textContent = message;
-      container.appendChild(toast);
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transition = 'opacity 0.25s';
-        setTimeout(() => toast.remove(), 250);
-      }, 3200);
+    async function resetSchoolLogo() {
+      const school = getActiveSchool();
+      if (!school) return;
+      school.logoUrl = '';
+      await db.from('colegios').update({ logo_url: null }).eq('id', school.id);
+      closeModal('modal-school-logo');
+      renderHeaderBranding(school);
+      showToast('Escudo por defecto restaurado', 'info');
     }
 
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
+    function openSuperAdminModal() {
+      if (appState.isParentInviteMode) return;
+      requestAdminAccess(() => {
+        renderSuperAdminSchoolsList();
+        openModal('modal-superadmin');
+      });
+    }
+
+    function renderSuperAdminSchoolsList() {
+      const listEl = document.getElementById('superadmin-schools-list');
+      if (!listEl) return;
+
+      listEl.innerHTML = appState.schools.map(s => `
+        <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+          <div>
+            <span class="font-extrabold text-slate-900">${escapeHtml(s.name)}</span>
+            <span class="ml-1.5 px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 font-bold text-[10px]">${escapeHtml(s.code)}</span>
+            <p class="text-slate-500 mt-0.5">${escapeHtml(s.grade)}</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="selectSchoolFromSuperAdmin('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-blue-600 text-white font-bold">Abrir</button>
+            <button onclick="toggleSchoolActive('${s.id}')" class="px-2.5 py-1.5 rounded-lg ${s.active ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'} font-bold">${s.active ? 'Pausar' : 'Activar'}</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function createNewSchool(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-sch-name').value.trim();
+      const grade = document.getElementById('new-sch-grade').value.trim();
+      const code = document.getElementById('new-sch-code').value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().trim();
+      const color = document.getElementById('new-sch-color').value;
+
+      if (!name || !grade || !code) return;
+      if (appState.schools.some(s => (s.code || '').toUpperCase() === code)) {
+        showToast('Ya existe un colegio con ese código', 'error');
+        return;
+      }
+
+      const newSchool = {
+        id: 'sch-' + Date.now(),
+        code,
+        name,
+        grade,
+        color,
+        active: true,
+        adminPin: '',
+        activeEventId: '',
+        logoUrl: ''
+      };
+
+      appState.schools.push(newSchool);
+      appState.activeSchoolId = newSchool.id;
+      await db.from('colegios').insert({
+        id: newSchool.id,
+        code: newSchool.code,
+        name: newSchool.name,
+        grade: newSchool.grade,
+        color: newSchool.color,
+        active: newSchool.active,
+        admin_pin: null,
+        active_event_id: null,
+        logo_url: null
+      });
+
+      e.target.reset();
+      closeModal('modal-superadmin');
+      renderAll();
+      showToast(`Colegio ${name} creado`, 'success');
+    }
+
+    function selectSchoolFromSuperAdmin(schoolId) {
+      appState.activeSchoolId = schoolId;
+      closeModal('modal-superadmin');
+      renderAll();
+    }
+
+    async function toggleSchoolActive(schoolId) {
+      const s = appState.schools.find(item => item.id === schoolId);
+      if (!s) return;
+      s.active = !s.active;
+      await db.from('colegios').update({ active: s.active }).eq('id', s.id);
+      renderSuperAdminSchoolsList();
+      renderAll();
+    }
+
+    // =========================================================================
+    // 13. RENDERIZADO GENERAL DE LA APLICACIÓN
+    // =========================================================================
+    function renderAll() {
+      const school = getActiveSchool();
+      if (!school) return;
+
+      renderHeaderBranding(school);
+      renderPinButton(school);
+
+      const switcher = document.getElementById('school-switcher');
+      if (switcher) {
+        switcher.innerHTML = appState.schools.map(s =>
+          `<option value="${escapeHtml(s.id)}" ${s.id === school.id ? 'selected' : ''}>${escapeHtml(s.name)} (${escapeHtml(s.code)})</option>`
+        ).join('');
+      }
+
+      const suspendedBanner = document.getElementById('school-suspended-banner');
+      const viewAdmin = document.getElementById('view-admin');
+      const viewParent = document.getElementById('view-parent');
+      const viewPhotos = document.getElementById('view-photos');
+
+      if (!school.active) {
+        suspendedBanner.classList.remove('hidden');
+        viewAdmin.classList.add('hidden');
+        viewParent.classList.add('hidden');
+        viewPhotos.classList.add('hidden');
+        return;
+      }
+      suspendedBanner.classList.add('hidden');
+
+      if (appState.isParentInviteMode && appState.currentRole === 'admin') {
+        appState.currentRole = 'parent';
+      }
+
+      const btnAdmin = document.getElementById('btn-mode-admin');
+      const btnParent = document.getElementById('btn-mode-parent');
+      const btnPhotos = document.getElementById('btn-mode-photos');
+
+      btnAdmin.classList.toggle('hidden', !!appState.isParentInviteMode);
+
+      const baseNavBtn = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1';
+      const activeNavBtn = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1 bg-blue-600 text-white shadow';
+      const inactiveNavBtn = `${baseNavBtn} text-slate-300 hover:text-white`;
+
+      btnAdmin.className = appState.currentRole === 'admin' ? activeNavBtn : inactiveNavBtn;
+      btnParent.className = appState.currentRole === 'parent' ? activeNavBtn : inactiveNavBtn;
+      btnPhotos.className = appState.currentRole === 'photos' ? activeNavBtn : inactiveNavBtn;
+
+      renderEventSelectors(school);
+
+      viewAdmin.classList.toggle('hidden', appState.currentRole !== 'admin');
+      viewParent.classList.toggle('hidden', appState.currentRole !== 'parent');
+      viewPhotos.classList.toggle('hidden', appState.currentRole !== 'photos');
+
+      if (appState.currentRole === 'admin') {
+        switchAdminTab(appState.currentAdminTab || 'cobranzas');
+      } else if (appState.currentRole === 'parent') {
+        renderParentPortal();
+      } else if (appState.currentRole === 'photos') {
+        renderEventPhotos();
+      }
     }
   </script>
 </body>
