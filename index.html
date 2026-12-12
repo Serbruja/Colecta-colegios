@@ -289,35 +289,44 @@
     <!-- VISTA 2: PORTAL DE PADRES (PRIVACIDAD ESTRICTA POR DNI)               -->
     <!-- ===================================================================== -->
     <section id="view-parent" class="hidden max-w-2xl mx-auto space-y-5 fade-in">
-      <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
-        <div class="flex items-center gap-3 mb-4">
-          <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl">🔒</div>
-          <div>
-            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Portal de Familias</h2>
-            <p class="text-xs text-slate-500">Ingresá el DNI de tu hijo/a para consultar tu estado y subir comprobantes.</p>
-          </div>
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-blue-600">Acceso Seguro para Familias</span>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5">Consulta de Cuenta y Envío de Comprobante</h2>
+          <p class="text-xs text-slate-500 mt-1">Ingresá el DNI del alumno junto con los últimos 4 números de tu celular registrado para validar identidad.</p>
         </div>
 
-        <!-- Selección de evento y búsqueda por DNI -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- Selección de evento y búsqueda por DNI + Verificación Celular -->
+        <div class="space-y-3">
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">Evento / Colecta</label>
             <select id="parent-event-select" onchange="lookupStudentByDni()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold bg-slate-50"></select>
           </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">DNI del Alumno (sin puntos)</label>
-            <div class="flex gap-2">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">DNI del Alumno (sin puntos)</label>
               <input type="text" id="parent-dni-input" inputmode="numeric" placeholder="Ej: 48123456" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500" />
-              <button onclick="lookupStudentByDni()" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shrink-0">
-                Buscar
-              </button>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Últimos 4 dígitos de tu Celular</label>
+              <div class="flex gap-2">
+                <input type="password" id="parent-phone4-input" inputmode="numeric" maxlength="4" placeholder="••••" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-extrabold tracking-widest text-center tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                <button onclick="lookupStudentByDni()" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shrink-0">
+                  Ingresar
+                </button>
+              </div>
             </div>
           </div>
         </div>
 
-        <p class="text-[11px] text-slate-400 mt-3 flex items-center gap-1.5">
-          <span>🛡️</span> Por privacidad, cada familia accede únicamente a la información de su propio hijo/a.
-        </p>
+        <div class="flex flex-wrap items-center justify-between gap-2 mt-3 pt-2 border-t border-slate-100">
+          <p class="text-[11px] text-slate-400 flex items-center gap-1.5">
+            <span>🛡️</span> Validación doble: DNI + últimos 4 números del celular registrado.
+          </p>
+          <button id="btn-unlink-device" onclick="unlinkParentDevice()" class="hidden text-[11px] font-bold text-rose-600 hover:underline">
+            Cambiar alumno / Desvincular celular
+          </button>
+        </div>
       </div>
 
       <!-- Resultado Privado del Alumno Encontrado -->
@@ -390,9 +399,12 @@
       </div>
 
       <!-- Listado Público Solo de Nombres (Sin Saldos ni Deudas) -->
-      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
-        <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Alumnos Inscriptos en el Curso</p>
-        <div id="parent-public-roster" class="flex flex-wrap gap-1.5"></div>
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex items-center justify-between">
+        <div>
+          <p class="text-xs font-bold text-slate-700">Privacidad Protegida</p>
+          <p class="text-[11px] text-slate-500">Los datos de alumnos y saldos están ocultos al público.</p>
+        </div>
+        <span id="parent-public-roster" class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-extrabold"></span>
       </div>
     </section>
 
@@ -998,7 +1010,7 @@
         renderStudentsTable();
       } else if (appState.currentRole === 'parent') {
         renderParentPublicRoster();
-        if (appState.verifiedParentStudentId) lookupStudentByDni();
+        restoreLinkedParentDevice();
       } else if (appState.currentRole === 'photos') {
         renderEventPhotos();
       }
@@ -1423,18 +1435,42 @@
     // =========================================================================
     function renderParentPublicRoster() {
       const container = document.getElementById('parent-public-roster');
-      if (!appState.students.length) {
-        container.innerHTML = `<span class="text-xs text-slate-400">Sin alumnos cargados aún.</span>`;
-        return;
-      }
-      container.innerHTML = appState.students.map(s =>
-        `<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium">${escapeHtml(s.name)}</span>`
-      ).join('');
+      const count = appState.students.length;
+      container.textContent = `${count} ${count === 1 ? 'alumno inscripto' : 'alumnos inscriptos'}`;
     }
 
-    function lookupStudentByDni() {
+    function restoreLinkedParentDevice() {
+      const school = getActiveSchool();
+      if (!school) return;
+      const savedId = localStorage.getItem(`linked_student_${school.id}`);
+      if (!savedId) return;
+      const stu = appState.students.find(s => s.id === savedId);
+      if (!stu) {
+        localStorage.removeItem(`linked_student_${school.id}`);
+        return;
+      }
+      const cleanPhone = (stu.parent_phone || '').replace(/\D/g, '');
+      document.getElementById('parent-dni-input').value = stu.dni;
+      document.getElementById('parent-phone4-input').value = cleanPhone.slice(-4);
+      lookupStudentByDni(true);
+    }
+
+    function unlinkParentDevice() {
+      const school = getActiveSchool();
+      if (school) localStorage.removeItem(`linked_student_${school.id}`);
+      appState.verifiedParentStudentId = null;
+      document.getElementById('parent-dni-input').value = '';
+      document.getElementById('parent-phone4-input').value = '';
+      document.getElementById('parent-student-card').classList.add('hidden');
+      document.getElementById('btn-unlink-device').classList.add('hidden');
+      showToast('Celular desvinculado', 'info');
+    }
+
+    function lookupStudentByDni(silent = false) {
       const dni = (document.getElementById('parent-dni-input').value || '').replace(/\D/g, '');
+      const phone4 = (document.getElementById('parent-phone4-input').value || '').replace(/\D/g, '');
       const card = document.getElementById('parent-student-card');
+      const school = getActiveSchool();
 
       if (!dni) {
         card.classList.add('hidden');
@@ -1445,9 +1481,30 @@
       if (!stu) {
         card.classList.add('hidden');
         appState.verifiedParentStudentId = null;
-        showToast('No encontramos un alumno con ese DNI en este colegio', 'error');
+        if (!silent) showToast('No encontramos un alumno con ese DNI en este colegio', 'error');
         return;
       }
+
+      // Validación cruzada con los últimos 4 dígitos del teléfono registrado del tutor
+      const registeredPhoneDigits = (stu.parent_phone || '').replace(/\D/g, '');
+      const expectedLast4 = registeredPhoneDigits.slice(-4);
+
+      if (expectedLast4 && phone4 !== expectedLast4) {
+        card.classList.add('hidden');
+        appState.verifiedParentStudentId = null;
+        if (!silent) {
+          showToast(phone4.length < 4
+            ? 'Ingresá los últimos 4 dígitos del celular registrado para validar identidad'
+            : 'Los últimos 4 dígitos del celular no coinciden con los registrados para este alumno', 'error');
+        }
+        return;
+      }
+
+      // Vincular este celular al alumno verificado
+      if (school) {
+        localStorage.setItem(`linked_student_${school.id}`, stu.id);
+      }
+      document.getElementById('btn-unlink-device').classList.remove('hidden');
 
       appState.verifiedParentStudentId = stu.id;
       const eventId = document.getElementById('parent-event-select').value;
