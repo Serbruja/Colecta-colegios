@@ -1,0 +1,1930 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link id="pwa-manifest" rel="manifest" href="" />
+  <title>ColectaEscolar - Plataforma Multi-Colegio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #0f172a; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- BARRA SUPERIOR MULTI-COLEGIO -->
+  <header class="bg-slate-900 text-white sticky top-0 z-40 shadow-md border-b border-slate-800">
+    <!-- Banner / Encabezado Institucional con Logo -->
+    <div id="school-banner-header" class="relative overflow-hidden bg-gradient-to-r from-[#2e3b17] via-[#3f5020] to-[#1e293b] border-b border-white/10">
+      <div id="school-banner-bg" class="absolute inset-0 opacity-20 bg-center bg-no-repeat bg-contain pointer-events-none transition-all duration-300"></div>
+      <div class="relative max-w-7xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <!-- Escudo / Logo del Colegio -->
+          <div id="school-logo-wrapper" class="bg-white rounded-2xl px-3.5 py-2 shadow-md border border-amber-400/50 flex items-center justify-center shrink-0">
+            <img id="school-header-logo-img" src="" alt="Logo Colegio" class="h-11 sm:h-14 w-auto object-contain hidden" />
+            <!-- Escudo SVG Vectorial fiel al logo oficial de Colegio Lucero Norte -->
+            <div id="school-lucero-svg" class="flex items-center">
+              <svg viewBox="0 0 265 115" class="h-11 sm:h-14 w-auto" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Colegio Lucero Norte">
+                <defs>
+                  <linearGradient id="luceroOliveGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#60772a" />
+                    <stop offset="50%" stop-color="#3f5219" />
+                    <stop offset="100%" stop-color="#29360f" />
+                  </linearGradient>
+                  <linearGradient id="luceroGoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#d4be7a" />
+                    <stop offset="100%" stop-color="#9e8438" />
+                  </linearGradient>
+                </defs>
+                <!-- COLEGIO -->
+                <text x="64" y="21" font-family="Georgia, 'Times New Roman', serif" font-size="15" letter-spacing="1.5" fill="#465820">COLEGIO</text>
+                <!-- L grande -->
+                <text x="8" y="68" font-family="Georgia, 'Times New Roman', serif" font-size="64" fill="url(#luceroOliveGrad)">L</text>
+                <!-- UCERO -->
+                <text x="45" y="54" font-family="Georgia, 'Times New Roman', serif" font-size="25" letter-spacing="0.5" fill="url(#luceroOliveGrad)">UCERO</text>
+                <!-- N grande -->
+                <text x="90" y="106" font-family="Georgia, 'Times New Roman', serif" font-size="56" fill="url(#luceroOliveGrad)">N</text>
+                <!-- ORTE -->
+                <text x="142" y="96" font-family="Georgia, 'Times New Roman', serif" font-size="23" letter-spacing="0.5" fill="url(#luceroOliveGrad)">ORTE</text>
+                <!-- Óvalo derecho con monograma LN -->
+                <ellipse cx="212" cy="40" rx="44" ry="36" fill="url(#luceroOliveGrad)" stroke="url(#luceroGoldGrad)" stroke-width="3" />
+                <ellipse cx="212" cy="40" rx="40" ry="32" fill="none" stroke="#e5d59c" stroke-width="0.9" opacity="0.85" />
+                <text x="180" y="45" font-family="Georgia, 'Times New Roman', serif" font-size="31" font-weight="bold" fill="#f6ecc7" stroke="#26330e" stroke-width="0.6">L</text>
+                <text x="197" y="54" font-family="Georgia, 'Times New Roman', serif" font-size="33" font-weight="bold" fill="#f6ecc7" stroke="#26330e" stroke-width="0.6">N</text>
+              </svg>
+            </div>
+          </div>
+
+          <div class="leading-tight">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 id="header-school-name" class="text-base sm:text-lg font-extrabold tracking-tight text-white drop-shadow-xs">Colegio Lucero Norte</h1>
+              <span id="header-school-code" class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-black/30 text-amber-200 border border-amber-300/30">LUCERONORTE</span>
+              <span id="cloud-status-badge" class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700 flex items-center gap-1" title="Conectado a Supabase">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> NUBE
+              </span>
+            </div>
+            <p id="header-school-grade" class="text-xs text-amber-100/90 font-medium mt-0.5">Gestión de Eventos y Cobranzas Escolares</p>
+          </div>
+        </div>
+
+        <!-- Botón rápido para cambiar logo del colegio activo -->
+        <button onclick="openSchoolLogoModal()" title="Personalizar logo o banner del colegio" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/15 transition shrink-0">
+          <span>🖼️</span> Cambiar Logo
+        </button>
+      </div>
+    </div>
+
+    <!-- Barra de Controles y Navegación -->
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 bg-slate-900">
+      <div class="flex items-center gap-1.5">
+        <select id="school-switcher" onchange="switchSchool(this.value)" title="Cambiar institución" class="bg-slate-800 text-white text-xs font-semibold rounded-lg px-2.5 py-1.5 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 max-w-[160px] sm:max-w-[210px]">
+        </select>
+        <button onclick="syncFromCloud(true)" id="btn-sync-cloud" title="Actualizar datos desde la nube" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1">
+          <span>↻</span> <span class="hidden sm:inline">Actualizar</span>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <div class="bg-slate-800 p-1 rounded-xl flex items-center border border-slate-700">
+          <button id="btn-mode-admin" onclick="requestAdminAccess()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1 bg-blue-600 text-white shadow">
+            <span>🛡️</span> <span>Admin</span>
+          </button>
+          <button id="btn-mode-parent" onclick="switchRole('parent')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1 text-slate-300 hover:text-white">
+            <span>👨‍👩‍👧</span> <span>Padres</span>
+          </button>
+          <button id="btn-mode-photos" onclick="switchRole('photos')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1 text-slate-300 hover:text-white">
+            <span>📸</span> <span>Fotos</span>
+          </button>
+        </div>
+
+        <button onclick="openSchoolLogoModal()" title="Cambiar Logo" class="sm:hidden px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+          🖼️
+        </button>
+
+        <button onclick="openSuperAdminModal()" title="Gestionar Colegios Clientes (Multi-Colegio)" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition flex items-center gap-1">
+          <span>🏫</span> <span class="hidden md:inline">Colegios</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENEDOR PRINCIPAL -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5">
+
+    <!-- BANNER COLEGIO PAUSADO -->
+    <div id="school-suspended-banner" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-6 text-center max-w-xl mx-auto my-10 shadow-sm">
+      <div class="text-3xl mb-2">⏸️</div>
+      <h2 class="text-lg font-extrabold text-rose-900">Institución temporalmente pausada</h2>
+      <p class="text-sm text-rose-700 mt-1">La suscripción de este colegio se encuentra inactiva. Contactá al administrador de la plataforma para reactivar el servicio.</p>
+      <button onclick="openSuperAdminModal()" class="mt-4 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Abrir Panel de Colegios</button>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- VISTA 1: PANEL ADMINISTRADOR                                          -->
+    <!-- ===================================================================== -->
+    <section id="view-admin" class="space-y-5 fade-in">
+      <!-- Barra de Evento Activo + PIN + Compartir Link -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Evento Activo:</span>
+          <select id="admin-event-select" onchange="changeActiveEvent(this.value)" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </select>
+          <button onclick="openEventModal()" class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">
+            + Nuevo Evento
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="copySchoolInviteLink()" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition flex items-center gap-1.5">
+            <span>🔗</span> Copiar Link para Padres
+          </button>
+          <button onclick="openPinModal()" id="btn-pin-status" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center gap-1.5">
+            <span>🔓</span> PIN Admin: Libre
+          </button>
+        </div>
+      </div>
+
+      <!-- Sub-navegación del Administrador -->
+      <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+        <button onclick="switchAdminTab('cobranzas')" id="tab-admin-cobranzas" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white shadow-sm whitespace-nowrap transition">
+          📊 Cobranzas y Deudores
+        </button>
+        <button onclick="switchAdminTab('comprobantes')" id="tab-admin-comprobantes" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 whitespace-nowrap transition flex items-center gap-1.5">
+          🧾 Comprobantes Recibidos
+          <span id="badge-pending-count" class="px-2 py-0.5 text-[11px] rounded-full bg-amber-100 text-amber-800 font-extrabold">0</span>
+        </button>
+        <button onclick="switchAdminTab('alumnos')" id="tab-admin-alumnos" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 whitespace-nowrap transition">
+          🎓 Alumnos y Tutores
+        </button>
+      </div>
+
+      <!-- SUB-VISTA A: COBRANZAS Y DEUDORES -->
+      <div id="admin-sub-cobranzas" class="space-y-5">
+        <!-- KPIs -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-xs font-semibold text-slate-500">Total Recaudado</p>
+            <p id="kpi-collected" class="text-xl sm:text-2xl font-extrabold text-emerald-600 tabular-nums mt-1">$0</p>
+            <p id="kpi-expected" class="text-[11px] text-slate-400 mt-0.5 tabular-nums">Meta: $0</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-xs font-semibold text-slate-500">Saldo Pendiente</p>
+            <p id="kpi-pending" class="text-xl sm:text-2xl font-extrabold text-rose-600 tabular-nums mt-1">$0</p>
+            <p id="kpi-debtors-count" class="text-[11px] text-slate-400 mt-0.5">0 familias con saldo</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-xs font-semibold text-slate-500">Avance del Evento</p>
+            <p id="kpi-percent" class="text-xl sm:text-2xl font-extrabold text-blue-600 tabular-nums mt-1">0%</p>
+            <div class="w-full bg-slate-100 h-2 rounded-full mt-2 overflow-hidden">
+              <div id="kpi-progress-bar" class="bg-blue-600 h-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-xs font-semibold text-slate-500">Estado Alumnos</p>
+            <p id="kpi-paid-ratio" class="text-xl sm:text-2xl font-extrabold text-slate-800 tabular-nums mt-1">0 / 0</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Al día en este evento</p>
+          </div>
+        </div>
+
+        <!-- Filtros y Exportar -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="text" id="search-cobranzas" oninput="renderCobranzasDashboard()" placeholder="Buscar alumno, DNI o padre/madre..." class="px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-xl w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <select id="filter-status-cobranzas" onchange="renderCobranzasDashboard()" class="px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-xl bg-slate-50 font-semibold text-slate-700">
+                <option value="all">Todos los estados</option>
+                <option value="debtors">Con Deuda (Pendiente / Parcial)</option>
+                <option value="paid">Pagados al 100%</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="exportToCSV('debtors')" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">
+                ⬇️ Exportar Deudores
+              </button>
+              <button onclick="exportToCSV('all')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition">
+                ⬇️ Excel Completo
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                  <th class="py-3 px-4">Alumno / DNI</th>
+                  <th class="py-3 px-4">Padre / Madre</th>
+                  <th class="py-3 px-4">Celular (WhatsApp)</th>
+                  <th class="py-3 px-4 text-right">Pagado</th>
+                  <th class="py-3 px-4 text-right">Adeuda</th>
+                  <th class="py-3 px-4 text-center">Estado</th>
+                  <th class="py-3 px-4 text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-cobranzas" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-VISTA B: COMPROBANTES RECIBIDOS -->
+      <div id="admin-sub-comprobantes" class="hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-4 rounded-2xl border border-slate-200">
+          <div>
+            <h3 class="font-bold text-slate-800 text-sm sm:text-base">Validación de Comprobantes</h3>
+            <p class="text-xs text-slate-500">Al aprobar un comprobante, el monto se suma automáticamente a la recaudación del evento.</p>
+          </div>
+          <select id="filter-receipts-status" onchange="renderReceiptsAdmin()" class="px-3 py-2 text-xs font-bold border border-slate-300 rounded-xl bg-slate-50">
+            <option value="all">Todos los comprobantes</option>
+            <option value="pending">Pendientes de revisión</option>
+            <option value="approved">Aprobados</option>
+            <option value="rejected">Rechazados</option>
+          </select>
+        </div>
+        <div id="receipts-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- SUB-VISTA C: ALUMNOS Y TUTORES -->
+      <div id="admin-sub-alumnos" class="hidden space-y-4">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="font-bold text-slate-800 text-sm sm:text-base">Nómina de Alumnos y Tutores</h3>
+            <p class="text-xs text-slate-500">Cargá cada alumno con su DNI y el contacto de su mamá o papá.</p>
+          </div>
+          <button onclick="openStudentModal()" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">
+            + Cargar Alumno
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                <th class="py-3 px-4">Alumno</th>
+                <th class="py-3 px-4">DNI</th>
+                <th class="py-3 px-4">Padre / Madre</th>
+                <th class="py-3 px-4">Celular</th>
+                <th class="py-3 px-4 text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-alumnos" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- VISTA 2: PORTAL DE PADRES (PRIVACIDAD ESTRICTA POR DNI)               -->
+    <!-- ===================================================================== -->
+    <section id="view-parent" class="hidden max-w-2xl mx-auto space-y-5 fade-in">
+      <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl">🔒</div>
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Portal de Familias</h2>
+            <p class="text-xs text-slate-500">Ingresá el DNI de tu hijo/a para consultar tu estado y subir comprobantes.</p>
+          </div>
+        </div>
+
+        <!-- Selección de evento y búsqueda por DNI -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Evento / Colecta</label>
+            <select id="parent-event-select" onchange="lookupStudentByDni()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold bg-slate-50"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">DNI del Alumno (sin puntos)</label>
+            <div class="flex gap-2">
+              <input type="text" id="parent-dni-input" inputmode="numeric" placeholder="Ej: 48123456" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <button onclick="lookupStudentByDni()" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shrink-0">
+                Buscar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <p class="text-[11px] text-slate-400 mt-3 flex items-center gap-1.5">
+          <span>🛡️</span> Por privacidad, cada familia accede únicamente a la información de su propio hijo/a.
+        </p>
+      </div>
+
+      <!-- Resultado Privado del Alumno Encontrado -->
+      <div id="parent-student-card" class="hidden space-y-5 fade-in">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-blue-600">Alumno Identificado</span>
+              <h3 id="p-student-name" class="text-lg font-extrabold text-slate-900"></h3>
+              <p id="p-parent-info" class="text-xs text-slate-500"></p>
+            </div>
+            <span id="p-status-badge" class="px-3 py-1 rounded-full text-xs font-extrabold"></span>
+          </div>
+
+          <!-- Resumen Numérico Propio -->
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+              <p class="text-[11px] text-slate-500 font-semibold">Valor Evento</p>
+              <p id="p-event-total" class="text-base sm:text-lg font-extrabold text-slate-800 tabular-nums mt-0.5">$0</p>
+            </div>
+            <div class="bg-emerald-50 p-3 rounded-xl border border-emerald-100">
+              <p class="text-[11px] text-emerald-700 font-semibold">Abonado</p>
+              <p id="p-event-paid" class="text-base sm:text-lg font-extrabold text-emerald-700 tabular-nums mt-0.5">$0</p>
+            </div>
+            <div class="bg-rose-50 p-3 rounded-xl border border-rose-100">
+              <p class="text-[11px] text-rose-700 font-semibold">Resta Abonar</p>
+              <p id="p-event-due" class="text-base sm:text-lg font-extrabold text-rose-700 tabular-nums mt-0.5">$0</p>
+            </div>
+          </div>
+
+          <!-- Datos de Alias / CBU para transferir -->
+          <div id="p-alias-box" class="bg-blue-50 border border-blue-200 rounded-xl p-3 flex items-center justify-between gap-2">
+            <div>
+              <p class="text-[11px] font-bold text-blue-800 uppercase">Datos para Transferencia</p>
+              <p id="p-event-alias" class="text-xs sm:text-sm font-extrabold text-blue-950 select-all"></p>
+            </div>
+            <button onclick="copyAliasText()" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold shrink-0">
+              Copiar
+            </button>
+          </div>
+        </div>
+
+        <!-- Formulario para Subir Comprobante -->
+        <form onsubmit="submitParentReceipt(event)" class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+          <h4 class="font-extrabold text-slate-900 text-sm sm:text-base">📤 Informar Nuevo Pago / Transferencia</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Monto Transferido ($)</label>
+              <input type="number" id="p-receipt-amount" required min="1" step="1" placeholder="Ej: 15000" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Comprobante (Foto o Captura)</label>
+              <input type="file" id="p-receipt-file" accept="image/*" required class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Nota o aclaración (opcional)</label>
+            <input type="text" id="p-receipt-note" placeholder="Ej: Transferencia desde MercadoPago de mamá" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <button type="submit" id="btn-submit-receipt" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-sm transition">
+            Enviar Comprobante al Administrador
+          </button>
+        </form>
+
+        <!-- Mis Comprobantes Enviados -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
+          <h4 class="font-bold text-slate-800 text-sm">Historial de tus Comprobantes</h4>
+          <div id="p-my-receipts-list" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- Listado Informativo de Compañeros (SOLO NOMBRES, CERO DATOS FINANCIEROS) -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Listado de Alumnos del Curso</h4>
+          <span class="text-[11px] text-slate-400">Solo informativo</span>
+        </div>
+        <div id="parent-public-roster" class="flex flex-wrap gap-1.5"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- VISTA 3: ÁLBUM DE FOTOS DEL EVENTO (COMPARTIDO)                       -->
+    <!-- ===================================================================== -->
+    <section id="view-photos" class="hidden space-y-5 fade-in">
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-900">📸 Álbum de Fotos del Evento</h2>
+          <p class="text-xs text-slate-500">Recuerdos compartidos del curso y salidas educativas.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="photos-event-filter" onchange="renderEventPhotos()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-slate-50"></select>
+          <button onclick="openPhotoUploadModal()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">
+            + Subir Foto
+          </button>
+        </div>
+      </div>
+
+      <div id="photos-gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
+    </section>
+
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- MODALES                                                                 -->
+  <!-- ======================================================================= -->
+
+  <!-- MODAL: WHATSAPP Y CONTACTO DIRECTO -->
+  <div id="modal-whatsapp" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-extrabold text-slate-900 text-base">💬 Contactar Familia</h3>
+        <button onclick="closeModal('modal-whatsapp')" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+      <div class="bg-slate-50 p-3 rounded-xl text-xs space-y-1">
+        <p><span class="text-slate-500">Tutor:</span> <strong id="wa-parent-name"></strong></p>
+        <p><span class="text-slate-500">Alumno:</span> <strong id="wa-student-name"></strong></p>
+        <p><span class="text-slate-500">Celular:</span> <strong id="wa-phone-display" class="tabular-nums"></strong></p>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">Mensaje prearmado (editable)</label>
+        <textarea id="wa-message-text" rows="4" class="w-full p-3 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <a id="wa-call-link" href="#" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold text-center flex items-center justify-center gap-1.5">
+          <span>📞</span> Llamar
+        </a>
+        <a id="wa-send-link" href="#" target="_blank" rel="noopener noreferrer" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold text-center flex items-center justify-center gap-1.5">
+          <span>💬</span> Abrir WhatsApp
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: NUEVO / EDITAR ALUMNO -->
+  <div id="modal-student" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <form onsubmit="saveStudent(event)" class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 id="modal-student-title" class="font-extrabold text-slate-900 text-base">Cargar Alumno</h3>
+        <button type="button" onclick="closeModal('modal-student')" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+      <input type="hidden" id="stu-id" />
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">Nombre y Apellido del Alumno</label>
+        <input type="text" id="stu-name" required placeholder="Ej: Mateo Gómez" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">DNI del Alumno (sin puntos)</label>
+        <input type="text" id="stu-dni" required inputmode="numeric" placeholder="Ej: 48123456" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm tabular-nums" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">Nombre de Papá / Mamá / Tutor</label>
+        <input type="text" id="stu-parent" required placeholder="Ej: Laura Pérez" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">Celular (con código de área, sin 0 ni 15)</label>
+        <input type="tel" id="stu-phone" required placeholder="Ej: 5491155443322" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm tabular-nums" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('modal-student')" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100">Cancelar</button>
+        <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700">Guardar Alumno</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- MODAL: NUEVO EVENTO -->
+  <div id="modal-event" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <form onsubmit="saveEvent(event)" class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-extrabold text-slate-900 text-base">Crear Nuevo Evento</h3>
+        <button type="button" onclick="closeModal('modal-event')" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">Nombre del Evento</label>
+        <input type="text" id="ev-name" required placeholder="Ej: Viaje a Temaikèn" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Fecha</label>
+          <input type="date" id="ev-date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Valor por Alumno ($)</label>
+          <input type="number" id="ev-amount" required min="1" step="1" placeholder="25000" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold tabular-nums" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">Alias / CBU para Transferencias</label>
+        <input type="text" id="ev-alias" required placeholder="Ej: sexto.grado.sanmartin" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">Descripción / Detalles</label>
+        <input type="text" id="ev-desc" placeholder="Incluye micro y entrada" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('modal-event')" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100">Cancelar</button>
+        <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700">Crear Evento</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- MODAL: PAGO MANUAL DIRECTO (ADMIN) -->
+  <div id="modal-manual-payment" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <form onsubmit="saveManualPayment(event)" class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-extrabold text-slate-900 text-base">💵 Registrar Pago en Efectivo / Manual</h3>
+        <button type="button" onclick="closeModal('modal-manual-payment')" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+      <input type="hidden" id="mp-student-id" />
+      <p class="text-xs text-slate-600">Alumno: <strong id="mp-student-name"></strong></p>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">Monto Recibido ($)</label>
+        <input type="number" id="mp-amount" required min="1" step="1" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold tabular-nums" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">Observación</label>
+        <input type="text" id="mp-note" value="Pago en efectivo registrado por Admin" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('modal-manual-payment')" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100">Cancelar</button>
+        <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700">Registrar Pago</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- MODAL: SUBIR FOTO AL ÁLBUM -->
+  <div id="modal-photo-upload" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <form onsubmit="saveEventPhoto(event)" class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-extrabold text-slate-900 text-base">📸 Subir Foto al Álbum</h3>
+        <button type="button" onclick="closeModal('modal-photo-upload')" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">Evento</label>
+        <select id="photo-upload-event" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold"></select>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">Seleccionar Imagen</label>
+        <input type="file" id="photo-upload-file" accept="image/*" required class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">Descripción del momento</label>
+        <input type="text" id="photo-upload-caption" required placeholder="Ej: Llegada al parque con todo el grupo" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">Subida por</label>
+        <input type="text" id="photo-upload-author" required placeholder="Ej: Mamá de Sofía / Seño Carla" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('modal-photo-upload')" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100">Cancelar</button>
+        <button type="submit" id="btn-save-photo" class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700">Publicar Foto</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- MODAL: PIN DE ADMINISTRADOR -->
+  <div id="modal-pin" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 id="pin-modal-title" class="font-extrabold text-slate-900 text-base">🔐 Seguridad Panel Admin</h3>
+        <button onclick="closeModal('modal-pin')" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+      <p id="pin-modal-desc" class="text-xs text-slate-500">Configurá un PIN numérico de 4 dígitos para proteger el acceso al panel de administrador de este colegio.</p>
+      <input type="password" id="pin-input-field" inputmode="numeric" maxlength="6" placeholder="••••" class="w-full text-center tracking-widest text-xl font-extrabold px-3 py-3 rounded-xl border border-slate-300" />
+      <div id="pin-modal-actions" class="flex justify-end gap-2"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: PANEL SÚPER-ADMIN (MULTI-COLEGIO / CLIENTES SAAS) -->
+  <div id="modal-superadmin" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-100 text-amber-800">Plataforma Comercial SaaS</span>
+          <h3 class="font-extrabold text-slate-900 text-lg mt-1">🏫 Gestión de Colegios e Instituciones</h3>
+        </div>
+        <button onclick="closeModal('modal-superadmin')" class="text-slate-400 hover:text-slate-700 font-bold text-xl">✕</button>
+      </div>
+
+      <!-- Alta de Nuevo Colegio Cliente -->
+      <form onsubmit="createNewSchool(event)" class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3">
+        <h4 class="text-xs font-extrabold uppercase text-slate-700">+ Dar de Alta Nuevo Colegio Cliente</h4>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <input type="text" id="new-sch-name" required placeholder="Nombre (Ej: Inst. Belgrano)" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white" />
+          <input type="text" id="new-sch-grade" required placeholder="Curso (Ej: 5° Grado B)" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white" />
+          <input type="text" id="new-sch-code" required placeholder="Código URL (Ej: BELGRANO)" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold uppercase bg-white" />
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <select id="new-sch-color" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white">
+            <option value="olive">Verde Oliva Institucional</option>
+            <option value="blue">Azul Institucional</option>
+            <option value="emerald">Verde Esmeralda</option>
+            <option value="indigo">Índigo</option>
+            <option value="rose">Bordó / Rosa</option>
+            <option value="amber">Dorado / Ámbar</option>
+          </select>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
+            Crear Colegio
+          </button>
+        </div>
+      </form>
+
+      <!-- Listado de Colegios Clientes -->
+      <div class="space-y-2">
+        <h4 class="text-xs font-extrabold uppercase text-slate-500">Instituciones Registradas</h4>
+        <div id="superadmin-schools-list" class="space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PERSONALIZAR LOGO / ENCABEZADO DEL COLEGIO -->
+  <div id="modal-school-logo" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <form onsubmit="saveSchoolLogo(event)" class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-extrabold text-slate-900 text-base">🖼️ Logo / Encabezado del Colegio</h3>
+        <button type="button" onclick="closeModal('modal-school-logo')" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+      <p class="text-xs text-slate-500">Subí la imagen oficial del logo de este colegio para mostrarla en el encabezado y como marca de agua.</p>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">Seleccionar Imagen (JPG / PNG)</label>
+        <input type="file" id="school-logo-file" accept="image/*" required class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-emerald-50 file:text-emerald-800" />
+      </div>
+      <div class="flex justify-between items-center pt-2">
+        <button type="button" onclick="resetSchoolLogo()" class="px-3 py-2 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100">Usar escudo por defecto</button>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeModal('modal-school-logo')" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100">Cancelar</button>
+          <button type="submit" id="btn-save-school-logo" class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800">Guardar Logo</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- LIGHTBOX IMAGEN AMPLIADA -->
+  <div id="modal-lightbox" onclick="closeModal('modal-lightbox')" class="hidden fixed inset-0 bg-slate-950/90 z-50 flex flex-col items-center justify-center p-4">
+    <img id="lightbox-img" src="" alt="Vista previa" class="max-h-[80vh] max-w-full rounded-xl shadow-2xl object-contain" />
+    <p id="lightbox-caption" class="text-white text-sm font-semibold mt-3 text-center"></p>
+    <span class="text-slate-400 text-xs mt-1">Tocá en cualquier lugar para cerrar</span>
+  </div>
+
+  <!-- TOAST NOTIFICACIONES -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // 1. CONFIGURACIÓN DE SUPABASE (TU PROYECTO EN LA NUBE)
+    // =========================================================================
+    const SUPABASE_URL = 'https://vbhjxlokvwlineglprkl.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_WrIBq8IQEZLFMHSggN1r8A_Mnhl7GL1';
+    const STORAGE_BUCKET = 'colecta-archivos';
+
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // =========================================================================
+    // 2. ESTADO GLOBAL DE LA APLICACIÓN MULTI-COLEGIO
+    // =========================================================================
+    let appState = {
+      schools: [],
+      activeSchoolId: null,
+      students: [],
+      events: [],
+      receipts: [],
+      photos: [],
+      currentRole: 'admin',
+      currentAdminTab: 'cobranzas',
+      adminUnlocked: false,
+      verifiedParentStudentId: null
+    };
+
+    const COLOR_MAP = {
+      olive: 'from-[#2e3b17] via-[#3f5020] to-[#1e293b]',
+      blue: 'from-blue-900 via-blue-800 to-slate-900',
+      emerald: 'from-emerald-900 via-emerald-800 to-slate-900',
+      indigo: 'from-indigo-900 via-indigo-800 to-slate-900',
+      rose: 'from-rose-900 via-rose-800 to-slate-900',
+      amber: 'from-amber-900 via-amber-800 to-slate-900'
+    };
+
+    // =========================================================================
+    // 3. INICIALIZACIÓN Y SINCRONIZACIÓN CON SUPABASE
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', async () => {
+      await initPlatform();
+    });
+
+    async function initPlatform() {
+      try {
+        setCloudIndicator('syncing');
+        const { data: schoolsData, error } = await db.from('colegios').select('*').order('created_at', { ascending: true });
+        if (error) throw error;
+
+        if (!schoolsData || schoolsData.length === 0) {
+          await seedInitialDemoSchool();
+          return initPlatform();
+        }
+
+        appState.schools = schoolsData;
+
+        // Detectar si viene ?colegio=CODIGO en la URL
+        const params = new URLSearchParams(window.location.search);
+        const urlCode = (params.get('colegio') || '').trim().toUpperCase();
+        const savedSchoolId = localStorage.getItem('colecta_last_school_id');
+
+        let selected = appState.schools.find(s => s.code.toUpperCase() === urlCode)
+                    || appState.schools.find(s => s.id === savedSchoolId)
+                    || appState.schools[0];
+
+        appState.activeSchoolId = selected.id;
+        localStorage.setItem('colecta_last_school_id', selected.id);
+
+        // Si entra por link directo de colegio, mostrar vista Padres por defecto si tiene PIN
+        if (urlCode && selected.admin_pin) {
+          appState.currentRole = 'parent';
+        }
+
+        await loadSchoolData(selected.id);
+        setCloudIndicator('online');
+      } catch (err) {
+        console.error('Error iniciando Supabase:', err);
+        setCloudIndicator('error');
+        showToast('Error de conexión con la nube. Revisá internet.', 'error');
+      }
+    }
+
+    async function seedInitialDemoSchool() {
+      const schoolId = 'sch_' + Date.now();
+      const eventId = 'ev_' + Date.now();
+      const stu1 = 'stu_' + (Date.now() + 1);
+      const stu2 = 'stu_' + (Date.now() + 2);
+
+      await db.from('colegios').insert([{
+        id: schoolId,
+        code: 'LUCERONORTE',
+        name: 'Colegio Lucero Norte',
+        grade: '6° Grado "A"',
+        color: 'olive',
+        active: true,
+        admin_pin: null,
+        active_event_id: eventId
+      }]);
+
+      await db.from('eventos').insert([{
+        id: eventId,
+        school_id: schoolId,
+        name: 'Campamento Fin de Curso',
+        date: new Date().toISOString().split('T')[0],
+        amount: 35000,
+        description: 'Traslado, estadía y comidas completas',
+        alias: 'campamento.luceronorte'
+      }]);
+
+      await db.from('alumnos').insert([
+        { id: stu1, school_id: schoolId, name: 'Valentina Rossi', dni: '48111222', parent_name: 'Carolina Méndez', parent_phone: '5491144556677' },
+        { id: stu2, school_id: schoolId, name: 'Benjamín Torres', dni: '48333444', parent_name: 'Martín Torres', parent_phone: '5491166778899' }
+      ]);
+    }
+
+    async function loadSchoolData(schoolId) {
+      setCloudIndicator('syncing');
+      const [stuRes, evRes, recRes, phoRes] = await Promise.all([
+        db.from('alumnos').select('*').eq('school_id', schoolId).order('name', { ascending: true }),
+        db.from('eventos').select('*').eq('school_id', schoolId).order('created_at', { ascending: false }),
+        db.from('comprobantes').select('*').eq('school_id', schoolId).order('created_at', { ascending: false }),
+        db.from('fotos_evento').select('*').eq('school_id', schoolId).order('created_at', { ascending: false })
+      ]);
+
+      appState.students = stuRes.data || [];
+      appState.events = evRes.data || [];
+      appState.receipts = recRes.data || [];
+      appState.photos = phoRes.data || [];
+
+      const school = getActiveSchool();
+      if (school && (!school.active_event_id || !appState.events.some(e => e.id === school.active_event_id))) {
+        const fallbackEv = appState.events[0]?.id || null;
+        if (fallbackEv) {
+          school.active_event_id = fallbackEv;
+          await db.from('colegios').update({ active_event_id: fallbackEv }).eq('id', school.id);
+        }
+      }
+
+      updateManifestForSchool(school);
+      renderAll();
+      setCloudIndicator('online');
+    }
+
+    async function syncFromCloud(notify = false) {
+      if (!appState.activeSchoolId) return;
+      const { data: schoolsData } = await db.from('colegios').select('*').order('created_at', { ascending: true });
+      if (schoolsData) appState.schools = schoolsData;
+      await loadSchoolData(appState.activeSchoolId);
+      if (notify) showToast('Datos sincronizados con la nube', 'success');
+    }
+
+    function setCloudIndicator(status) {
+      const badge = document.getElementById('cloud-status-badge');
+      if (!badge) return;
+      if (status === 'syncing') {
+        badge.className = 'text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-700 flex items-center gap-1';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping"></span> SYNC';
+      } else if (status === 'error') {
+        badge.className = 'text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-700 flex items-center gap-1';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> OFFLINE';
+      } else {
+        badge.className = 'text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700 flex items-center gap-1';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> NUBE';
+      }
+    }
+
+    // =========================================================================
+    // 4. HELPERS DE ESTADO Y PWA MANIFEST
+    // =========================================================================
+    function getActiveSchool() {
+      return appState.schools.find(s => s.id === appState.activeSchoolId) || appState.schools[0];
+    }
+
+    function getActiveEvent() {
+      const school = getActiveSchool();
+      if (!school) return null;
+      return appState.events.find(e => e.id === school.active_event_id) || appState.events[0] || null;
+    }
+
+    function formatARS(num) {
+      return '$' + Math.round(Number(num) || 0).toLocaleString('es-AR');
+    }
+
+    function updateManifestForSchool(school) {
+      if (!school) return;
+      document.title = `${school.name} - Colecta Escolar`;
+      const manifest = {
+        name: `${school.name} (${school.grade})`,
+        short_name: school.code,
+        start_url: window.location.href,
+        display: 'standalone',
+        background_color: '#0f172a',
+        theme_color: '#0f172a'
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+      document.getElementById('pwa-manifest').setAttribute('href', URL.createObjectURL(blob));
+    }
+
+    // =========================================================================
+    // 5. RENDERIZADO GENERAL Y NAVEGACIÓN
+    // =========================================================================
+    function renderAll() {
+      const school = getActiveSchool();
+      if (!school) return;
+
+      // Header branding + Logo / Banner Institucional
+      const customLogoUrl = localStorage.getItem(`school_logo_${school.id}`) || school.logo_url || '';
+      const bannerHeader = document.getElementById('school-banner-header');
+      const bannerBg = document.getElementById('school-banner-bg');
+      const logoImg = document.getElementById('school-header-logo-img');
+      const luceroSvg = document.getElementById('school-lucero-svg');
+
+      const gradientClass = COLOR_MAP[school.color] || COLOR_MAP.olive;
+      bannerHeader.className = `relative overflow-hidden bg-gradient-to-r ${gradientClass} border-b border-white/10`;
+
+      if (customLogoUrl) {
+        logoImg.src = customLogoUrl;
+        logoImg.classList.remove('hidden');
+        luceroSvg.classList.add('hidden');
+        bannerBg.style.backgroundImage = `url('${customLogoUrl}')`;
+      } else {
+        logoImg.classList.add('hidden');
+        luceroSvg.classList.remove('hidden');
+        const initials = school.name.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
+        const isLucero = school.name.toLowerCase().includes('lucero');
+        if (isLucero) {
+          luceroSvg.innerHTML = `
+            <svg viewBox="0 0 265 115" class="h-11 sm:h-14 w-auto" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Colegio Lucero Norte">
+              <defs>
+                <linearGradient id="luceroOliveGrad2" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#60772a" />
+                  <stop offset="50%" stop-color="#3f5219" />
+                  <stop offset="100%" stop-color="#29360f" />
+                </linearGradient>
+                <linearGradient id="luceroGoldGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#d4be7a" />
+                  <stop offset="100%" stop-color="#9e8438" />
+                </linearGradient>
+              </defs>
+              <text x="64" y="21" font-family="Georgia, 'Times New Roman', serif" font-size="15" letter-spacing="1.5" fill="#465820">COLEGIO</text>
+              <text x="8" y="68" font-family="Georgia, 'Times New Roman', serif" font-size="64" fill="url(#luceroOliveGrad2)">L</text>
+              <text x="45" y="54" font-family="Georgia, 'Times New Roman', serif" font-size="25" letter-spacing="0.5" fill="url(#luceroOliveGrad2)">UCERO</text>
+              <text x="90" y="106" font-family="Georgia, 'Times New Roman', serif" font-size="56" fill="url(#luceroOliveGrad2)">N</text>
+              <text x="142" y="96" font-family="Georgia, 'Times New Roman', serif" font-size="23" letter-spacing="0.5" fill="url(#luceroOliveGrad2)">ORTE</text>
+              <ellipse cx="212" cy="40" rx="44" ry="36" fill="url(#luceroOliveGrad2)" stroke="url(#luceroGoldGrad2)" stroke-width="3" />
+              <ellipse cx="212" cy="40" rx="40" ry="32" fill="none" stroke="#e5d59c" stroke-width="0.9" opacity="0.85" />
+              <text x="180" y="45" font-family="Georgia, 'Times New Roman', serif" font-size="31" font-weight="bold" fill="#f6ecc7" stroke="#26330e" stroke-width="0.6">L</text>
+              <text x="197" y="54" font-family="Georgia, 'Times New Roman', serif" font-size="33" font-weight="bold" fill="#f6ecc7" stroke="#26330e" stroke-width="0.6">N</text>
+            </svg>
+          `;
+        } else {
+          luceroSvg.innerHTML = `
+            <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center font-extrabold text-sm">
+              ${escapeHtml(initials || 'CL')}
+            </div>
+          `;
+        }
+        bannerBg.style.backgroundImage = 'none';
+      }
+
+      document.getElementById('header-school-name').textContent = school.name;
+      document.getElementById('header-school-code').textContent = school.code;
+      document.getElementById('header-school-grade').textContent = `${school.grade} • Gestión de Eventos y Cobranzas`;
+
+      // Selector de colegios
+      document.getElementById('school-switcher').innerHTML = appState.schools.map(s =>
+        `<option value="${s.id}" ${s.id === school.id ? 'selected' : ''}>${escapeHtml(s.name)} (${escapeHtml(s.code)})</option>`
+      ).join('');
+
+      // Estado de suscripción activa o pausada
+      const isSuspended = !school.active;
+      document.getElementById('school-suspended-banner').classList.toggle('hidden', !isSuspended);
+      if (isSuspended) {
+        document.getElementById('view-admin').classList.add('hidden');
+        document.getElementById('view-parent').classList.add('hidden');
+        document.getElementById('view-photos').classList.add('hidden');
+        return;
+      }
+
+      // Botón PIN Admin
+      const pinBtn = document.getElementById('btn-pin-status');
+      if (pinBtn) {
+        pinBtn.innerHTML = school.admin_pin
+          ? `<span>🔐</span> PIN Admin: Activo`
+          : `<span>🔓</span> PIN Admin: Libre`;
+      }
+
+      updateRoleButtons();
+      renderEventSelectors();
+
+      document.getElementById('view-admin').classList.toggle('hidden', appState.currentRole !== 'admin');
+      document.getElementById('view-parent').classList.toggle('hidden', appState.currentRole !== 'parent');
+      document.getElementById('view-photos').classList.toggle('hidden', appState.currentRole !== 'photos');
+
+      if (appState.currentRole === 'admin') {
+        renderCobranzasDashboard();
+        renderReceiptsAdmin();
+        renderStudentsTable();
+      } else if (appState.currentRole === 'parent') {
+        renderParentPublicRoster();
+        if (appState.verifiedParentStudentId) lookupStudentByDni();
+      } else if (appState.currentRole === 'photos') {
+        renderEventPhotos();
+      }
+    }
+
+    function updateRoleButtons() {
+      const roles = ['admin', 'parent', 'photos'];
+      roles.forEach(r => {
+        const btn = document.getElementById(`btn-mode-${r}`);
+        if (r === appState.currentRole) {
+          btn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1 bg-blue-600 text-white shadow';
+        } else {
+          btn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1 text-slate-300 hover:text-white';
+        }
+      });
+    }
+
+    function switchRole(role) {
+      appState.currentRole = role;
+      renderAll();
+    }
+
+    function switchAdminTab(tab) {
+      appState.currentAdminTab = tab;
+      ['cobranzas', 'comprobantes', 'alumnos'].forEach(t => {
+        document.getElementById(`admin-sub-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-admin-${t}`);
+        if (t === tab) {
+          btn.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white shadow-sm whitespace-nowrap transition';
+        } else {
+          btn.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 whitespace-nowrap transition flex items-center gap-1.5';
+        }
+      });
+    }
+
+    function renderEventSelectors() {
+      const activeEv = getActiveEvent();
+      const optionsHtml = appState.events.length
+        ? appState.events.map(ev => `<option value="${ev.id}" ${activeEv && ev.id === activeEv.id ? 'selected' : ''}>${ev.name} (${formatARS(ev.amount)})</option>`).join('')
+        : '<option value="">Sin eventos creados</option>';
+
+      document.getElementById('admin-event-select').innerHTML = optionsHtml;
+      document.getElementById('parent-event-select').innerHTML = optionsHtml;
+
+      const photoFilterHtml = `<option value="all">Todos los eventos</option>` +
+        appState.events.map(ev => `<option value="${ev.id}">${ev.name}</option>`).join('');
+      document.getElementById('photos-event-filter').innerHTML = photoFilterHtml;
+      document.getElementById('photo-upload-event').innerHTML = optionsHtml;
+    }
+
+    async function changeActiveEvent(eventId) {
+      const school = getActiveSchool();
+      if (!school) return;
+      school.active_event_id = eventId;
+      await db.from('colegios').update({ active_event_id: eventId }).eq('id', school.id);
+      renderAll();
+    }
+
+    // =========================================================================
+    // 6. SEGURIDAD PIN ADMINISTRADOR
+    // =========================================================================
+    function requestAdminAccess() {
+      const school = getActiveSchool();
+      if (!school || !school.admin_pin || appState.adminUnlocked) {
+        switchRole('admin');
+        return;
+      }
+      document.getElementById('pin-modal-title').textContent = '🔐 Ingresar PIN de Administrador';
+      document.getElementById('pin-modal-desc').textContent = `Ingresá el PIN de ${school.name} para acceder al panel de cobranzas.`;
+      document.getElementById('pin-input-field').value = '';
+      document.getElementById('pin-modal-actions').innerHTML = `
+        <button onclick="closeModal('modal-pin')" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600">Cancelar</button>
+        <button onclick="verifyAdminPin()" class="px-5 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white">Desbloquear</button>
+      `;
+      openModal('modal-pin');
+    }
+
+    function verifyAdminPin() {
+      const school = getActiveSchool();
+      const entered = document.getElementById('pin-input-field').value.trim();
+      if (entered === school.admin_pin) {
+        appState.adminUnlocked = true;
+        closeModal('modal-pin');
+        switchRole('admin');
+        showToast('Panel Admin desbloqueado', 'success');
+      } else {
+        showToast('PIN incorrecto', 'error');
+      }
+    }
+
+    function openPinModal() {
+      const school = getActiveSchool();
+      document.getElementById('pin-modal-title').textContent = '🔐 Configurar PIN Administrador';
+      document.getElementById('pin-modal-desc').textContent = 'Protegé el panel con un código de 4 a 6 dígitos para que las familias solo vean el Portal Padres.';
+      document.getElementById('pin-input-field').value = school.admin_pin || '';
+      document.getElementById('pin-modal-actions').innerHTML = `
+        ${school.admin_pin ? `<button onclick="saveAdminPin('')" class="px-3 py-2 rounded-xl text-xs font-bold bg-rose-50 text-rose-700">Quitar PIN</button>` : ''}
+        <button onclick="saveAdminPin(document.getElementById('pin-input-field').value)" class="px-5 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white">Guardar PIN</button>
+      `;
+      openModal('modal-pin');
+    }
+
+    async function saveAdminPin(newPin) {
+      const clean = (newPin || '').trim();
+      const school = getActiveSchool();
+      school.admin_pin = clean || null;
+      await db.from('colegios').update({ admin_pin: school.admin_pin }).eq('id', school.id);
+      closeModal('modal-pin');
+      renderAll();
+      showToast(clean ? 'PIN de seguridad activado' : 'PIN eliminado', 'success');
+    }
+
+    // =========================================================================
+    // 7. CÁLCULO DE COBRANZAS, DEUDORES Y EXPORTACIÓN CSV
+    // =========================================================================
+    function getStudentFinancials(studentId, event) {
+      if (!event) return { paid: 0, due: 0, status: 'pending' };
+      const approvedReceipts = appState.receipts.filter(r =>
+        r.student_id === studentId && r.event_id === event.id && r.status === 'approved'
+      );
+      const paid = approvedReceipts.reduce((acc, r) => acc + Math.round(Number(r.amount) || 0), 0);
+      const total = Math.round(Number(event.amount) || 0);
+      const due = Math.max(0, total - paid);
+      let status = 'pending';
+      if (paid >= total && total > 0) status = 'paid';
+      else if (paid > 0) status = 'partial';
+      return { paid, due, status };
+    }
+
+    function renderCobranzasDashboard() {
+      const event = getActiveEvent();
+      const tbody = document.getElementById('tbody-cobranzas');
+      const pendingReceiptsCount = appState.receipts.filter(r => (!event || r.event_id === event.id) && r.status === 'pending').length;
+      document.getElementById('badge-pending-count').textContent = pendingReceiptsCount;
+
+      if (!event) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400 text-sm">Creá un evento para comenzar a registrar cobranzas.</td></tr>`;
+        return;
+      }
+
+      const query = (document.getElementById('search-cobranzas').value || '').toLowerCase().trim();
+      const filterStatus = document.getElementById('filter-status-cobranzas').value;
+
+      let totalCollected = 0;
+      let totalExpected = appState.students.length * Math.round(Number(event.amount) || 0);
+      let debtorsCount = 0;
+      let paidStudentsCount = 0;
+
+      const rows = appState.students.map(stu => {
+        const fin = getStudentFinancials(stu.id, event);
+        totalCollected += fin.paid;
+        if (fin.due > 0) debtorsCount++;
+        if (fin.status === 'paid') paidStudentsCount++;
+        return { stu, fin };
+      });
+
+      const totalPending = Math.max(0, totalExpected - totalCollected);
+      const pct = totalExpected > 0 ? Math.min(100, Math.round((totalCollected / totalExpected) * 100)) : 0;
+
+      document.getElementById('kpi-collected').textContent = formatARS(totalCollected);
+      document.getElementById('kpi-expected').textContent = `Meta: ${formatARS(totalExpected)}`;
+      document.getElementById('kpi-pending').textContent = formatARS(totalPending);
+      document.getElementById('kpi-debtors-count').textContent = `${debtorsCount} familias con saldo`;
+      document.getElementById('kpi-percent').textContent = `${pct}%`;
+      document.getElementById('kpi-progress-bar').style.width = `${pct}%`;
+      document.getElementById('kpi-paid-ratio').textContent = `${paidStudentsCount} / ${appState.students.length}`;
+
+      const filtered = rows.filter(({ stu, fin }) => {
+        const matchesText = !query ||
+          stu.name.toLowerCase().includes(query) ||
+          stu.dni.includes(query) ||
+          stu.parent_name.toLowerCase().includes(query);
+        const matchesStatus = filterStatus === 'all' ||
+          (filterStatus === 'debtors' && fin.due > 0) ||
+          (filterStatus === 'paid' && fin.status === 'paid');
+        return matchesText && matchesStatus;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400 text-sm">No hay alumnos que coincidan con el filtro.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(({ stu, fin }) => {
+        const badgeHtml = fin.status === 'paid'
+          ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800">Pagado</span>`
+          : fin.status === 'partial'
+            ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800">Parcial</span>`
+            : `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-rose-100 text-rose-800">Pendiente</span>`;
+
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-3 px-4">
+              <div class="font-bold text-slate-900">${escapeHtml(stu.name)}</div>
+              <div class="text-xs text-slate-400 tabular-nums">DNI: ${escapeHtml(stu.dni)}</div>
+            </td>
+            <td class="py-3 px-4 font-medium text-slate-700">${escapeHtml(stu.parent_name)}</td>
+            <td class="py-3 px-4">
+              <button onclick="openWhatsAppModal('${stu.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold tabular-nums transition">
+                <span>💬</span> ${escapeHtml(stu.parent_phone)}
+              </button>
+            </td>
+            <td class="py-3 px-4 text-right font-bold text-emerald-700 tabular-nums">${formatARS(fin.paid)}</td>
+            <td class="py-3 px-4 text-right font-extrabold ${fin.due > 0 ? 'text-rose-600' : 'text-slate-400'} tabular-nums">${formatARS(fin.due)}</td>
+            <td class="py-3 px-4 text-center">${badgeHtml}</td>
+            <td class="py-3 px-4 text-right">
+              <button onclick="openManualPaymentModal('${stu.id}')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition" title="Cargar pago manual">
+                + Pago
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function exportToCSV(mode) {
+      const event = getActiveEvent();
+      const school = getActiveSchool();
+      if (!event || !school) return;
+
+      const headers = ['Colegio', 'Evento', 'Alumno', 'DNI', 'Tutor', 'Celular', 'Valor Evento', 'Pagado', 'Adeuda', 'Estado'];
+      const lines = [headers.join(';')];
+
+      appState.students.forEach(stu => {
+        const fin = getStudentFinancials(stu.id, event);
+        if (mode === 'debtors' && fin.due <= 0) return;
+        const statusLabel = fin.status === 'paid' ? 'Pagado' : fin.status === 'partial' ? 'Parcial' : 'Pendiente';
+        lines.push([
+          school.name,
+          event.name,
+          stu.name,
+          stu.dni,
+          stu.parent_name,
+          stu.parent_phone,
+          event.amount,
+          fin.paid,
+          fin.due,
+          statusLabel
+        ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(';'));
+      });
+
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${school.code}_${event.name.replace(/\s+/g, '_')}_${mode}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Archivo CSV descargado', 'success');
+    }
+
+    // =========================================================================
+    // 8. WHATSAPP DIRECTO Y LLAMADA
+    // =========================================================================
+    function openWhatsAppModal(studentId) {
+      const stu = appState.students.find(s => s.id === studentId);
+      const event = getActiveEvent();
+      const school = getActiveSchool();
+      if (!stu || !event) return;
+
+      const fin = getStudentFinancials(stu.id, event);
+      const cleanPhone = stu.parent_phone.replace(/\D/g, '');
+
+      document.getElementById('wa-parent-name').textContent = stu.parent_name;
+      document.getElementById('wa-student-name').textContent = stu.name;
+      document.getElementById('wa-phone-display').textContent = stu.parent_phone;
+
+      const defaultMsg = fin.due > 0
+        ? `Hola ${stu.parent_name}, te escribimos por ${school.name} (${school.grade}) respecto al evento "${event.name}". Por ${stu.name} registramos abonado ${formatARS(fin.paid)} y resta un saldo de ${formatARS(fin.due)}. Alias para transferir: ${event.alias || 'consultar'}. ¡Muchas gracias!`
+        : `Hola ${stu.parent_name}, te escribimos por ${school.name} (${school.grade}) para confirmar que el pago de ${stu.name} para "${event.name}" (${formatARS(fin.paid)}) ya se encuentra completo. ¡Muchas gracias!`;
+
+      const textarea = document.getElementById('wa-message-text');
+      textarea.value = defaultMsg;
+
+      const updateLinks = () => {
+        document.getElementById('wa-call-link').href = `tel:+${cleanPhone}`;
+        document.getElementById('wa-send-link').href = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(textarea.value)}`;
+      };
+      textarea.oninput = updateLinks;
+      updateLinks();
+
+      openModal('modal-whatsapp');
+    }
+
+    // =========================================================================
+    // 9. GESTIÓN DE COMPROBANTES (ADMIN Y PADRES)
+    // =========================================================================
+    function renderReceiptsAdmin() {
+      const event = getActiveEvent();
+      const filter = document.getElementById('filter-receipts-status').value;
+      const grid = document.getElementById('receipts-grid');
+
+      const list = appState.receipts.filter(r => {
+        const matchEv = !event || r.event_id === event.id;
+        const matchSt = filter === 'all' || r.status === filter;
+        return matchEv && matchSt;
+      });
+
+      if (list.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-8 text-center text-slate-400 text-sm border border-slate-200">No hay comprobantes en esta categoría.</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(rec => {
+        const stu = appState.students.find(s => s.id === rec.student_id) || { name: 'Alumno eliminado', parent_name: '-', parent_phone: '' };
+        const stBadge = rec.status === 'approved'
+          ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800">Aprobado</span>`
+          : rec.status === 'rejected'
+            ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-rose-100 text-rose-800">Rechazado</span>`
+            : `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800">Pendiente</span>`;
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+            <div class="h-44 bg-slate-100 relative cursor-pointer group" onclick="openLightbox('${rec.image_url}', '${escapeHtml(stu.name)} - ${formatARS(rec.amount)}')">
+              <img src="${rec.image_url}" alt="Comprobante" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/400x300/e2e8f0/475569?text=Pago+Manual'" />
+              <span class="absolute bottom-2 right-2 bg-slate-900/75 text-white text-[11px] px-2 py-1 rounded-lg font-semibold">🔍 Ampliar</span>
+            </div>
+            <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-lg font-extrabold text-slate-900 tabular-nums">${formatARS(rec.amount)}</span>
+                  ${stBadge}
+                </div>
+                <p class="font-bold text-sm text-slate-800 mt-1">${escapeHtml(stu.name)}</p>
+                <p class="text-xs text-slate-500">Tutor: ${escapeHtml(stu.parent_name)}</p>
+                ${rec.note ? `<p class="text-xs text-slate-600 bg-slate-50 p-2 rounded-lg mt-2 italic">"${escapeHtml(rec.note)}"</p>` : ''}
+              </div>
+              <div class="flex gap-2 pt-2 border-t border-slate-100">
+                ${rec.status !== 'approved' ? `<button onclick="updateReceiptStatus('${rec.id}', 'approved')" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">✓ Aprobar</button>` : ''}
+                ${rec.status !== 'rejected' ? `<button onclick="updateReceiptStatus('${rec.id}', 'rejected')" class="flex-1 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">✕ Rechazar</button>` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function updateReceiptStatus(receiptId, newStatus) {
+      const rec = appState.receipts.find(r => r.id === receiptId);
+      if (!rec) return;
+      rec.status = newStatus;
+      await db.from('comprobantes').update({ status: newStatus }).eq('id', receiptId);
+      renderAll();
+      showToast(newStatus === 'approved' ? 'Comprobante aprobado y sumado' : 'Comprobante rechazado', 'success');
+    }
+
+    function openManualPaymentModal(studentId) {
+      const stu = appState.students.find(s => s.id === studentId);
+      const event = getActiveEvent();
+      if (!stu || !event) return;
+      const fin = getStudentFinancials(stu.id, event);
+      document.getElementById('mp-student-id').value = stu.id;
+      document.getElementById('mp-student-name').textContent = stu.name;
+      document.getElementById('mp-amount').value = fin.due > 0 ? fin.due : event.amount;
+      openModal('modal-manual-payment');
+    }
+
+    async function saveManualPayment(e) {
+      e.preventDefault();
+      const school = getActiveSchool();
+      const event = getActiveEvent();
+      const studentId = document.getElementById('mp-student-id').value;
+      const amount = Math.round(Number(document.getElementById('mp-amount').value));
+      const note = document.getElementById('mp-note').value.trim();
+
+      const newRec = {
+        id: 'rec_' + Date.now(),
+        school_id: school.id,
+        student_id: studentId,
+        event_id: event.id,
+        amount,
+        status: 'approved',
+        image_url: 'https://placehold.co/600x400/ecfdf5/065f46?text=Pago+Registrado+por+Admin',
+        note
+      };
+
+      const { error } = await db.from('comprobantes').insert([newRec]);
+      if (error) {
+        showToast('Error al guardar pago', 'error');
+        return;
+      }
+      appState.receipts.unshift(newRec);
+      closeModal('modal-manual-payment');
+      renderAll();
+      showToast('Pago manual registrado', 'success');
+    }
+
+    // =========================================================================
+    // 10. PORTAL DE PADRES (PRIVACIDAD POR DNI Y SUBIDA A STORAGE)
+    // =========================================================================
+    function renderParentPublicRoster() {
+      const container = document.getElementById('parent-public-roster');
+      if (!appState.students.length) {
+        container.innerHTML = `<span class="text-xs text-slate-400">Sin alumnos cargados aún.</span>`;
+        return;
+      }
+      container.innerHTML = appState.students.map(s =>
+        `<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium">${escapeHtml(s.name)}</span>`
+      ).join('');
+    }
+
+    function lookupStudentByDni() {
+      const dni = (document.getElementById('parent-dni-input').value || '').replace(/\D/g, '');
+      const card = document.getElementById('parent-student-card');
+
+      if (!dni) {
+        card.classList.add('hidden');
+        return;
+      }
+
+      const stu = appState.students.find(s => s.dni.replace(/\D/g, '') === dni);
+      if (!stu) {
+        card.classList.add('hidden');
+        appState.verifiedParentStudentId = null;
+        showToast('No encontramos un alumno con ese DNI en este colegio', 'error');
+        return;
+      }
+
+      appState.verifiedParentStudentId = stu.id;
+      const eventId = document.getElementById('parent-event-select').value;
+      const event = appState.events.find(e => e.id === eventId) || getActiveEvent();
+      if (!event) return;
+
+      const fin = getStudentFinancials(stu.id, event);
+
+      document.getElementById('p-student-name').textContent = stu.name;
+      document.getElementById('p-parent-info').textContent = `Tutor: ${stu.parent_name} • DNI: ${stu.dni}`;
+      document.getElementById('p-event-total').textContent = formatARS(event.amount);
+      document.getElementById('p-event-paid').textContent = formatARS(fin.paid);
+      document.getElementById('p-event-due').textContent = formatARS(fin.due);
+      document.getElementById('p-event-alias').textContent = event.alias || 'Consultar con el administrador';
+
+      const statusBadge = document.getElementById('p-status-badge');
+      if (fin.status === 'paid') {
+        statusBadge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800';
+        statusBadge.textContent = '✓ Al Día';
+      } else if (fin.status === 'partial') {
+        statusBadge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-800';
+        statusBadge.textContent = 'Pago Parcial';
+      } else {
+        statusBadge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-800';
+        statusBadge.textContent = 'Pendiente';
+      }
+
+      // Historial propio de comprobantes
+      const myReceipts = appState.receipts.filter(r => r.student_id === stu.id && r.event_id === event.id);
+      const listEl = document.getElementById('p-my-receipts-list');
+      if (myReceipts.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-slate-400">Todavía no enviaste comprobantes para este evento.</p>`;
+      } else {
+        listEl.innerHTML = myReceipts.map(r => {
+          const stText = r.status === 'approved' ? '✅ Aprobado' : r.status === 'rejected' ? '❌ Rechazado' : '⏳ En revisión';
+          return `
+            <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+              <div>
+                <span class="font-extrabold text-slate-800 tabular-nums">${formatARS(r.amount)}</span>
+                <span class="text-slate-500 ml-2">${escapeHtml(r.note || 'Comprobante adjunto')}</span>
+              </div>
+              <span class="font-bold">${stText}</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      card.classList.remove('hidden');
+    }
+
+    async function submitParentReceipt(e) {
+      e.preventDefault();
+      if (!appState.verifiedParentStudentId) return;
+
+      const btn = document.getElementById('btn-submit-receipt');
+      const fileInput = document.getElementById('p-receipt-file');
+      const file = fileInput.files[0];
+      if (!file) return;
+
+      btn.disabled = true;
+      btn.textContent = 'Subiendo comprobante a la nube...';
+
+      try {
+        const school = getActiveSchool();
+        const eventId = document.getElementById('parent-event-select').value;
+        const amount = Math.round(Number(document.getElementById('p-receipt-amount').value));
+        const note = document.getElementById('p-receipt-note').value.trim();
+
+        const compressedBlob = await compressImageToBlob(file, 1000, 0.78);
+        const filePath = `${school.id}/comprobantes/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.jpg`;
+
+        const { error: uploadErr } = await db.storage
+          .from(STORAGE_BUCKET)
+          .upload(filePath, compressedBlob, { contentType: 'image/jpeg' });
+        if (uploadErr) throw uploadErr;
+
+        const { data: pubData } = db.storage.from(STORAGE_BUCKET).getPublicUrl(filePath);
+
+        const newRec = {
+          id: 'rec_' + Date.now(),
+          school_id: school.id,
+          student_id: appState.verifiedParentStudentId,
+          event_id: eventId,
+          amount,
+          status: 'pending',
+          image_url: pubData.publicUrl,
+          note
+        };
+
+        const { error: insErr } = await db.from('comprobantes').insert([newRec]);
+        if (insErr) throw insErr;
+
+        appState.receipts.unshift(newRec);
+        e.target.reset();
+        lookupStudentByDni();
+        showToast('¡Comprobante enviado! El administrador lo revisará.', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('No se pudo subir el comprobante. Intentá nuevamente.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Enviar Comprobante al Administrador';
+      }
+    }
+
+    function copyAliasText() {
+      const text = document.getElementById('p-event-alias').textContent;
+      copyToClipboard(text, 'Alias copiado al portapapeles');
+    }
+
+    // =========================================================================
+    // 11. CRUD DE ALUMNOS Y EVENTOS
+    // =========================================================================
+    function renderStudentsTable() {
+      const tbody = document.getElementById('tbody-alumnos');
+      if (!appState.students.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400 text-sm">Aún no hay alumnos cargados en este colegio.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = appState.students.map(stu => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-4 font-bold text-slate-900">${escapeHtml(stu.name)}</td>
+          <td class="py-3 px-4 tabular-nums text-slate-600">${escapeHtml(stu.dni)}</td>
+          <td class="py-3 px-4 text-slate-700">${escapeHtml(stu.parent_name)}</td>
+          <td class="py-3 px-4 tabular-nums text-slate-700">${escapeHtml(stu.parent_phone)}</td>
+          <td class="py-3 px-4 text-right space-x-1">
+            <button onclick="openStudentModal('${stu.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Editar</button>
+            <button onclick="deleteStudent('${stu.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs font-bold text-rose-700">Eliminar</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function openStudentModal(studentId = null) {
+      const stu = studentId ? appState.students.find(s => s.id === studentId) : null;
+      document.getElementById('modal-student-title').textContent = stu ? 'Editar Alumno' : 'Cargar Nuevo Alumno';
+      document.getElementById('stu-id').value = stu ? stu.id : '';
+      document.getElementById('stu-name').value = stu ? stu.name : '';
+      document.getElementById('stu-dni').value = stu ? stu.dni : '';
+      document.getElementById('stu-parent').value = stu ? stu.parent_name : '';
+      document.getElementById('stu-phone').value = stu ? stu.parent_phone : '';
+      openModal('modal-student');
+    }
+
+    async function saveStudent(e) {
+      e.preventDefault();
+      const school = getActiveSchool();
+      const id = document.getElementById('stu-id').value;
+      const payload = {
+        school_id: school.id,
+        name: document.getElementById('stu-name').value.trim(),
+        dni: document.getElementById('stu-dni').value.replace(/\D/g, ''),
+        parent_name: document.getElementById('stu-parent').value.trim(),
+        parent_phone: document.getElementById('stu-phone').value.trim()
+      };
+
+      if (id) {
+        await db.from('alumnos').update(payload).eq('id', id);
+        const idx = appState.students.findIndex(s => s.id === id);
+        if (idx >= 0) appState.students[idx] = { ...appState.students[idx], ...payload };
+      } else {
+        const newStu = { id: 'stu_' + Date.now(), ...payload };
+        await db.from('alumnos').insert([newStu]);
+        appState.students.push(newStu);
+      }
+
+      closeModal('modal-student');
+      renderAll();
+      showToast('Alumno guardado en la nube', 'success');
+    }
+
+    async function deleteStudent(id) {
+      await db.from('alumnos').delete().eq('id', id);
+      appState.students = appState.students.filter(s => s.id !== id);
+      renderAll();
+      showToast('Alumno eliminado', 'success');
+    }
+
+    function openEventModal() {
+      document.getElementById('ev-name').value = '';
+      document.getElementById('ev-date').value = new Date().toISOString().split('T')[0];
+      document.getElementById('ev-amount').value = '';
+      document.getElementById('ev-alias').value = '';
+      document.getElementById('ev-desc').value = '';
+      openModal('modal-event');
+    }
+
+    async function saveEvent(e) {
+      e.preventDefault();
+      const school = getActiveSchool();
+      const newEv = {
+        id: 'ev_' + Date.now(),
+        school_id: school.id,
+        name: document.getElementById('ev-name').value.trim(),
+        date: document.getElementById('ev-date').value,
+        amount: Math.round(Number(document.getElementById('ev-amount').value)),
+        alias: document.getElementById('ev-alias').value.trim(),
+        description: document.getElementById('ev-desc').value.trim()
+      };
+
+      await db.from('eventos').insert([newEv]);
+      school.active_event_id = newEv.id;
+      await db.from('colegios').update({ active_event_id: newEv.id }).eq('id', school.id);
+
+      appState.events.unshift(newEv);
+      closeModal('modal-event');
+      renderAll();
+      showToast('Evento creado correctamente', 'success');
+    }
+
+    // =========================================================================
+    // 12. ÁLBUM DE FOTOS DEL EVENTO
+    // =========================================================================
+    function renderEventPhotos() {
+      const filter = document.getElementById('photos-event-filter').value;
+      const grid = document.getElementById('photos-gallery-grid');
+      const isAdmin = appState.currentRole === 'admin' || appState.adminUnlocked;
+
+      const list = appState.photos.filter(p => filter === 'all' || p.event_id === filter);
+
+      if (!list.length) {
+        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-10 text-center text-slate-400 text-sm border border-slate-200">Aún no hay fotos subidas en este álbum. ¡Sé el primero en compartir un recuerdo!</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(p => {
+        const ev = appState.events.find(e => e.id === p.event_id);
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+            <div class="h-52 bg-slate-100 relative cursor-pointer" onclick="openLightbox('${p.image_url}', '${escapeHtml(p.caption)} (${escapeHtml(p.author)})')">
+              <img src="${p.image_url}" alt="${escapeHtml(p.caption)}" class="w-full h-full object-cover" />
+            </div>
+            <div class="p-3.5 flex-1 flex flex-col justify-between space-y-2">
+              <div>
+                <span class="text-[10px] font-bold uppercase text-blue-600">${ev ? escapeHtml(ev.name) : 'Evento'}</span>
+                <p class="text-xs sm:text-sm font-bold text-slate-800 mt-0.5">${escapeHtml(p.caption)}</p>
+                <p class="text-[11px] text-slate-400 mt-1">Por: ${escapeHtml(p.author)}</p>
+              </div>
+              <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                <a href="${p.image_url}" download target="_blank" class="text-xs font-bold text-blue-600 hover:underline">⬇️ Ver / Descargar</a>
+                ${isAdmin ? `<button onclick="deleteEventPhoto('${p.id}')" class="text-xs font-bold text-rose-600 hover:underline">Eliminar</button>` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openPhotoUploadModal() {
+      if (!appState.events.length) {
+        showToast('Primero debe existir al menos un evento', 'error');
+        return;
+      }
+      document.getElementById('photo-upload-file').value = '';
+      document.getElementById('photo-upload-caption').value = '';
+      document.getElementById('photo-upload-author').value = '';
+      openModal('modal-photo-upload');
+    }
+
+    async function saveEventPhoto(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btn-save-photo');
+      const file = document.getElementById('photo-upload-file').files[0];
+      if (!file) return;
+
+      btn.disabled = true;
+      btn.textContent = 'Subiendo foto...';
+
+      try {
+        const school = getActiveSchool();
+        const eventId = document.getElementById('photo-upload-event').value;
+        const caption = document.getElementById('photo-upload-caption').value.trim();
+        const author = document.getElementById('photo-upload-author').value.trim();
+
+        const compressedBlob = await compressImageToBlob(file, 1280, 0.82);
+        const filePath = `${school.id}/album/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.jpg`;
+
+        const { error: upErr } = await db.storage
+          .from(STORAGE_BUCKET)
+          .upload(filePath, compressedBlob, { contentType: 'image/jpeg' });
+        if (upErr) throw upErr;
+
+        const { data: pubData } = db.storage.from(STORAGE_BUCKET).getPublicUrl(filePath);
+
+        const newPhoto = {
+          id: 'pho_' + Date.now(),
+          school_id: school.id,
+          event_id: eventId,
+          image_url: pubData.publicUrl,
+          caption,
+          author
+        };
+
+        const { error: insErr } = await db.from('fotos_evento').insert([newPhoto]);
+        if (insErr) throw insErr;
+
+        appState.photos.unshift(newPhoto);
+        closeModal('modal-photo-upload');
+        renderEventPhotos();
+        showToast('Foto publicada en el álbum', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Error al subir la foto', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Publicar Foto';
+      }
+    }
+
+    async function deleteEventPhoto(photoId) {
+      await db.from('fotos_evento').delete().eq('id', photoId);
+      appState.photos = appState.photos.filter(p => p.id !== photoId);
+      renderEventPhotos();
+      showToast('Foto eliminada del álbum', 'success');
+    }
+
+    // =========================================================================
+    // 13. GESTIÓN MULTI-COLEGIO (PANEL SÚPER-ADMIN SAAS)
+    // =========================================================================
+    async function switchSchool(schoolId) {
+      appState.activeSchoolId = schoolId;
+      appState.adminUnlocked = false;
+      appState.verifiedParentStudentId = null;
+      localStorage.setItem('colecta_last_school_id', schoolId);
+      await loadSchoolData(schoolId);
+    }
+
+    function openSuperAdminModal() {
+      renderSuperAdminSchoolsList();
+      openModal('modal-superadmin');
+    }
+
+    function renderSuperAdminSchoolsList() {
+      const container = document.getElementById('superadmin-schools-list');
+      container.innerHTML = appState.schools.map(s => `
+        <div class="p-3.5 rounded-2xl border ${s.id === appState.activeSchoolId ? 'border-blue-400 bg-blue-50/40' : 'border-slate-200 bg-white'} flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-extrabold text-sm text-slate-900">${escapeHtml(s.name)}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-white">${escapeHtml(s.code)}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded ${s.active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${s.active ? 'Activa' : 'Pausada'}</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(s.grade)}</p>
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button onclick="copyDirectSchoolLink('${s.code}')" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">
+              🔗 Link
+            </button>
+            <button onclick="toggleSchoolActive('${s.id}')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">
+              ${s.active ? 'Pausar' : 'Activar'}
+            </button>
+            <button onclick="switchSchool('${s.id}'); closeModal('modal-superadmin');" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold">
+              Entrar
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function createNewSchool(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-sch-name').value.trim();
+      const grade = document.getElementById('new-sch-grade').value.trim();
+      const code = document.getElementById('new-sch-code').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const color = document.getElementById('new-sch-color').value;
+
+      if (!code) {
+        showToast('Ingresá un código alfanumérico válido', 'error');
+        return;
+      }
+
+      if (appState.schools.some(s => s.code === code)) {
+        showToast('Ese código de colegio ya existe', 'error');
+        return;
+      }
+
+      const newSchool = {
+        id: 'sch_' + Date.now(),
+        code,
+        name,
+        grade,
+        color,
+        active: true,
+        admin_pin: null,
+        active_event_id: null
+      };
+
+      const { error } = await db.from('colegios').insert([newSchool]);
+      if (error) {
+        showToast('Error al crear colegio en la nube', 'error');
+        return;
+      }
+
+      appState.schools.push(newSchool);
+      e.target.reset();
+      renderSuperAdminSchoolsList();
+      renderAll();
+      showToast(`Colegio ${name} creado con éxito`, 'success');
+    }
+
+    async function toggleSchoolActive(schoolId) {
+      const s = appState.schools.find(x => x.id === schoolId);
+      if (!s) return;
+      s.active = !s.active;
+      await db.from('colegios').update({ active: s.active }).eq('id', schoolId);
+      renderSuperAdminSchoolsList();
+      renderAll();
+    }
+
+    function copySchoolInviteLink() {
+      const school = getActiveSchool();
+      if (!school) return;
+      copyDirectSchoolLink(school.code);
+    }
+
+    function copyDirectSchoolLink(code) {
+      const base = window.location.origin + window.location.pathname;
+      const url = `${base}?colegio=${encodeURIComponent(code)}`;
+      copyToClipboard(url, `Enlace exclusivo (${code}) copiado`);
+    }
+
+    function openSchoolLogoModal() {
+      document.getElementById('school-logo-file').value = '';
+      openModal('modal-school-logo');
+    }
+
+    async function saveSchoolLogo(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btn-save-school-logo');
+      const file = document.getElementById('school-logo-file').files[0];
+      if (!file) return;
+
+      btn.disabled = true;
+      btn.textContent = 'Subiendo logo...';
+
+      try {
+        const school = getActiveSchool();
+        const compressedBlob = await compressImageToBlob(file, 800, 0.88);
+        const filePath = `${school.id}/branding/logo_${Date.now()}.jpg`;
+
+        const { error: upErr } = await db.storage
+          .from(STORAGE_BUCKET)
+          .upload(filePath, compressedBlob, { contentType: 'image/jpeg' });
+        if (upErr) throw upErr;
+
+        const { data: pubData } = db.storage.from(STORAGE_BUCKET).getPublicUrl(filePath);
+        localStorage.setItem(`school_logo_${school.id}`, pubData.publicUrl);
+        school.logo_url = pubData.publicUrl;
+        await db.from('colegios').update({ logo_url: pubData.publicUrl }).eq('id', school.id);
+
+        closeModal('modal-school-logo');
+        renderAll();
+        showToast('Logo del colegio actualizado en la nube', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Error al subir el logo', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Guardar Logo';
+      }
+    }
+
+    async function resetSchoolLogo() {
+      const school = getActiveSchool();
+      if (!school) return;
+      localStorage.removeItem(`school_logo_${school.id}`);
+      school.logo_url = null;
+      await db.from('colegios').update({ logo_url: null }).eq('id', school.id);
+      closeModal('modal-school-logo');
+      renderAll();
+      showToast('Escudo oficial restaurado', 'success');
+    }
+
+    // =========================================================================
+    // 14. UTILIDADES DE IMAGEN Y UI
+    // =========================================================================
+    function compressImageToBlob(file, maxWidth = 1000, quality = 0.8) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width;
+            let h = img.height;
+            if (w > maxWidth) {
+              h = Math.round((h * maxWidth) / w);
+              w = maxWidth;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            canvas.toBlob(blob => {
+              if (blob) resolve(blob);
+              else reject(new Error('Error comprimiendo imagen'));
+            }, 'image/jpeg', quality);
+          };
+          img.onerror = reject;
+          img.src = ev.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function openLightbox(url, caption) {
+      document.getElementById('lightbox-img').src = url;
+      document.getElementById('lightbox-caption').textContent = caption || '';
+      openModal('modal-lightbox');
+    }
+
+    function copyToClipboard(text, successMessage) {
+      const temp = document.createElement('textarea');
+      temp.value = text;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      showToast(successMessage, 'success');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = type === 'success'
+        ? 'bg-emerald-900 text-white border-emerald-700'
+        : type === 'error'
+          ? 'bg-rose-900 text-white border-rose-700'
+          : 'bg-slate-900 text-white border-slate-700';
+      el.className = `px-4 py-3 rounded-xl border text-xs font-bold shadow-lg fade-in ${colors}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+  </script>
+</body>
+</html>
