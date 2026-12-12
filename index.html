@@ -1108,8 +1108,8 @@
       document.getElementById('school-switcher').classList.toggle('hidden', hideMultiSchool);
       document.getElementById('btn-superadmin-schools').classList.toggle('hidden', hideMultiSchool);
       document.getElementById('btn-suspended-superadmin').classList.toggle('hidden', hideMultiSchool);
-      document.getElementById('btn-header-change-logo').classList.toggle('hidden', hideMultiSchool || window.innerWidth < 640);
-      document.getElementById('btn-mobile-change-logo').classList.toggle('hidden', hideMultiSchool || window.innerWidth >= 640);
+      document.getElementById('btn-header-change-logo').classList.toggle('hidden', hideMultiSchool);
+      document.getElementById('btn-mobile-change-logo').classList.toggle('hidden', hideMultiSchool);
     }
 
     async function switchSchool(schoolId) {
@@ -1627,10 +1627,14 @@
         ? events.map(ev => `<option value="${escapeHtml(ev.id)}" ${activeEv && ev.id === activeEv.id ? 'selected' : ''}>${escapeHtml(ev.name)} (${formatCurrency(ev.amount)})</option>`).join('')
         : '<option value="">Sin eventos creados</option>';
 
+      const photoOptionsHtml = events.length
+        ? events.map(ev => `<option value="${escapeHtml(ev.id)}" ${activeEv && ev.id === activeEv.id ? 'selected' : ''}>${escapeHtml(ev.name)}</option>`).join('')
+        : '<option value="">Sin eventos creados</option>';
+
       if (adminSel) adminSel.innerHTML = optionsHtml;
       if (parentSel) parentSel.innerHTML = optionsHtml;
-      if (photoFilter) photoFilter.innerHTML = '<option value="all">Todos los eventos</option>' + optionsHtml;
-      if (photoUploadSel) photoUploadSel.innerHTML = optionsHtml;
+      if (photoFilter) photoFilter.innerHTML = '<option value="all">Todos los eventos</option>' + photoOptionsHtml;
+      if (photoUploadSel) photoUploadSel.innerHTML = photoOptionsHtml;
     }
 
     function renderCobranzasDashboard() {
