@@ -52,10 +52,10 @@
         <div class="flex items-center gap-3.5 min-w-0">
           <img
             id="header-logo"
-            src="https://placehold.co/96x96/1e3a8a/ffffff?text=COLEGIO"
-            onerror="this.src='https://placehold.co/96x96/1e3a8a/ffffff?text=COLEGIO'"
+            src="https://placehold.co/180x80/1e3a8a/ffffff?text=COLEGIO"
+            onerror="this.src='https://placehold.co/180x80/1e3a8a/ffffff?text=COLEGIO'"
             alt="Logo del colegio"
-            class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-contain bg-white p-1.5 shadow-sm shrink-0"
+            class="h-14 sm:h-16 w-auto max-w-[190px] rounded-2xl object-contain bg-white px-2.5 py-1.5 shadow-sm shrink-0"
           />
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2">
@@ -788,7 +788,6 @@
       schools: [],
       students: [],
       events: [],
-      payments: [],
       receipts: [],
       photos: [],
       activeSchoolId: null,
@@ -825,18 +824,9 @@
             school_id: schoolId,
             name: 'Benjamín Torres',
             dni: '48111222',
-            parent_name: 'Martín Torres',
-            phone: '5491166778899',
-            is_companion: true
-          },
-          {
-            id: 'stu-2',
-            school_id: schoolId,
-            name: 'Valentina Paz',
-            dni: '48333444',
-            parent_name: 'Carolina Paz',
+            parent_name: 'Laura Torres',
             phone: '5491155443322',
-            is_companion: false
+            is_companion: true
           }
         ],
         events: [
@@ -844,22 +834,21 @@
             id: eventId,
             school_id: schoolId,
             name: 'Campamento Fin de Curso',
-            date: '2026-11-20',
-            amount: 35000,
-            alias: 'LUCERO.CAMPAMENTO.MP',
-            description: 'Estadía, comidas y actividades recreativas',
+            date: '2026-12-15',
+            amount: 26316,
+            alias: 'COLECTA.CURSO.MP',
+            description: 'Salida educativa',
             custom_amounts: {},
             allow_all_roster_phones: false
           }
         ],
-        payments: [],
         receipts: [],
         photos: []
       };
     }
 
-    function escapeHtml(value) {
-      return String(value ?? '')
+    function escapeHtml(val) {
+      return String(val ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -867,40 +856,47 @@
         .replace(/'/g, '&#39;');
     }
 
-    function formatCurrency(num) {
-      const amount = Number(num) || 0;
-      return '$' + amount.toLocaleString('es-AR', { maximumFractionDigits: 0 });
+    function formatCurrency(amount) {
+      const num = Number(amount) || 0;
+      return '$' + Math.round(num).toLocaleString('es-AR');
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
     }
 
     function showToast(message, type = 'info') {
       const container = document.getElementById('toast-container');
       if (!container) return;
-      const styles = {
-        success: 'bg-emerald-900 text-emerald-50 border-emerald-700',
-        error: 'bg-rose-900 text-rose-50 border-rose-700',
-        info: 'bg-slate-900 text-slate-50 border-slate-700'
+      const colors = {
+        success: 'bg-emerald-900 text-white border-emerald-700',
+        error: 'bg-rose-900 text-white border-rose-700',
+        info: 'bg-slate-900 text-white border-slate-700'
       };
-      const el = document.createElement('div');
-      el.className = `px-4 py-3 rounded-xl border text-xs sm:text-sm font-bold shadow-lg fade-in pointer-events-auto ${styles[type] || styles.info}`;
-      el.textContent = message;
-      container.appendChild(el);
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-bold fade-in ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
       setTimeout(() => {
-        el.remove();
-      }, 3200);
-    }
-
-    function openModal(id) {
-      const modal = document.getElementById(id);
-      if (modal) modal.classList.remove('hidden');
-    }
-
-    function closeModal(id) {
-      const modal = document.getElementById(id);
-      if (modal) modal.classList.add('hidden');
+        toast.remove();
+      }, 3600);
     }
 
     function getActiveSchool() {
       return appState.schools.find((s) => s.id === appState.activeSchoolId) || appState.schools[0] || null;
+    }
+
+    function getSchoolStudents(schoolId) {
+      return appState.students
+        .filter((s) => s.school_id === schoolId)
+        .slice()
+        .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'es'));
     }
 
     function getSchoolEvents(schoolId) {
@@ -910,49 +906,46 @@
     function getActiveEvent() {
       const school = getActiveSchool();
       if (!school) return null;
-      const list = getSchoolEvents(school.id);
-      if (!list.length) return null;
-      return list.find((e) => e.id === appState.activeEventId) || list.find((e) => e.id === school.active_event_id) || list[0];
-    }
-
-    function getSchoolStudents(schoolId) {
-      return appState.students.filter((s) => s.school_id === schoolId);
+      const evs = getSchoolEvents(school.id);
+      return evs.find((e) => e.id === appState.activeEventId) || evs[0] || null;
     }
 
     function getStudentTargetAmount(eventObj, studentId) {
       if (!eventObj) return 0;
-      const custom = eventObj.custom_amounts && typeof eventObj.custom_amounts === 'object' ? eventObj.custom_amounts : {};
-      if (Object.prototype.hasOwnProperty.call(custom, studentId) && custom[studentId] !== null && custom[studentId] !== '') {
-        return Math.max(0, Number(custom[studentId]) || 0);
+      if (
+        eventObj.custom_amounts &&
+        typeof eventObj.custom_amounts === 'object' &&
+        Object.prototype.hasOwnProperty.call(eventObj.custom_amounts, studentId)
+      ) {
+        return Math.max(0, Number(eventObj.custom_amounts[studentId]) || 0);
       }
       return Math.max(0, Number(eventObj.amount) || 0);
     }
 
     function getStudentPaidAmount(eventId, studentId) {
-      if (!eventId) return 0;
-      return appState.payments
-        .filter((p) => p.event_id === eventId && p.student_id === studentId)
-        .reduce((acc, p) => acc + (Number(p.amount) || 0), 0);
+      return appState.receipts
+        .filter(
+          (r) =>
+            r.event_id === eventId &&
+            r.student_id === studentId &&
+            String(r.status || '').toLowerCase() === 'approved'
+        )
+        .reduce((acc, r) => acc + (Number(r.amount) || 0), 0);
     }
 
     function applyUrlContext() {
       const params = new URLSearchParams(window.location.search);
-      const rawCode = params.get('colegio');
-      if (rawCode && rawCode.trim()) {
-        const normalized = rawCode.trim().replace(/\+/g, ' ').toUpperCase().replace(/[^A-Z0-9]/g, '');
-        const matched = appState.schools.find(
-          (s) => String(s.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '') === normalized
-        );
-        if (matched) {
-          appState.activeSchoolId = matched.id;
-          appState.activeEventId = matched.active_event_id || (getSchoolEvents(matched.id)[0]?.id ?? null);
-        }
+      const schoolCode = String(params.get('colegio') || '').trim().toUpperCase();
+      if (!schoolCode) return;
+      const found = appState.schools.find((s) => String(s.code || '').trim().toUpperCase() === schoolCode);
+      if (found) {
+        appState.activeSchoolId = found.id;
+        const evs = getSchoolEvents(found.id);
+        appState.activeEventId = found.active_event_id || (evs[0]?.id ?? null);
         appState.isParentInviteMode = true;
         if (appState.currentRole === 'admin') {
           appState.currentRole = 'parent';
         }
-      } else {
-        appState.isParentInviteMode = false;
       }
     }
 
@@ -964,7 +957,6 @@
           appState.schools = seed.schools;
           appState.students = seed.students;
           appState.events = seed.events;
-          appState.payments = seed.payments;
           appState.receipts = seed.receipts;
           appState.photos = seed.photos;
           appState.activeSchoolId = seed.activeSchoolId;
@@ -976,32 +968,34 @@
         }
         applyUrlContext();
         renderAll();
-        if (showFeedback) showToast(reasonMsg || 'Mostrando datos locales', 'info');
+        if (showFeedback) showToast(reasonMsg || 'Mostrando datos locales', 'error');
       };
 
-      if (!db || !window.navigator.onLine) {
-        fallbackToLocal('Sin conexión a nube, mostrando datos locales');
+      if (!db) {
+        fallbackToLocal('Cliente Supabase no inicializado');
         return;
       }
 
       try {
-        const [colRes, stuRes, evRes, payRes, recRes, phoRes] = await Promise.all([
+        const [colRes, stuRes, evRes, recRes, phoRes] = await Promise.all([
           db.from('colegios').select('*'),
           db.from('alumnos').select('*'),
           db.from('eventos').select('*'),
-          db.from('pagos').select('*'),
           db.from('comprobantes').select('*'),
-          db.from('fotos').select('*')
+          db.from('fotos_evento').select('*')
         ]);
 
         if (colRes.error) throw colRes.error;
+        if (stuRes.error) throw stuRes.error;
+        if (evRes.error) throw evRes.error;
+        if (recRes.error) throw recRes.error;
 
         if (Array.isArray(colRes.data) && colRes.data.length > 0) {
           appState.schools = colRes.data.map((c) => ({
             ...c,
             active: c.active !== false,
             admin_pin: c.admin_pin || '',
-            logo_url: c.logo_url || ''
+            logo_url: c.logo_url || c.logo || ''
           }));
           if (!appState.schools.some((s) => s.id === appState.activeSchoolId)) {
             appState.activeSchoolId = appState.schools[0].id;
@@ -1012,15 +1006,15 @@
           appState.activeSchoolId = seed.activeSchoolId;
         }
 
-        if (!stuRes.error && Array.isArray(stuRes.data)) {
+        if (Array.isArray(stuRes.data)) {
           appState.students = stuRes.data.map((st) => ({
             ...st,
-            phone: String(st.phone ?? st.telefono ?? st.celular ?? st.parent_phone ?? '').trim(),
+            phone: String(st.parent_phone ?? st.phone ?? st.telefono ?? st.celular ?? '').trim(),
             is_companion: Boolean(st.is_companion)
           }));
         }
 
-        if (!evRes.error && Array.isArray(evRes.data)) {
+        if (Array.isArray(evRes.data)) {
           appState.events = evRes.data.map((ev) => ({
             ...ev,
             amount: Number(ev.amount) || 0,
@@ -1029,14 +1023,7 @@
           }));
         }
 
-        if (!payRes.error && Array.isArray(payRes.data)) {
-          appState.payments = payRes.data.map((p) => ({
-            ...p,
-            amount: Number(p.amount) || 0
-          }));
-        }
-
-        if (!recRes.error && Array.isArray(recRes.data)) {
+        if (Array.isArray(recRes.data)) {
           appState.receipts = recRes.data.map((r) => ({
             ...r,
             amount: Number(r.amount) || 0,
@@ -1064,8 +1051,9 @@
         applyUrlContext();
         renderAll();
         if (showFeedback) showToast('Datos sincronizados con la nube', 'success');
-      } catch (_err) {
-        fallbackToLocal('Sin conexión a nube, mostrando datos locales');
+      } catch (err) {
+        const detail = err?.message ? `Error nube: ${err.message}` : 'Sin conexión a nube, mostrando datos locales';
+        fallbackToLocal(detail);
       }
     }
 
@@ -1090,7 +1078,7 @@
       if (codeEl) codeEl.textContent = school.code;
       if (gradeEl) gradeEl.textContent = `${school.grade} • Gestión de Eventos y Cobranzas`;
       if (logoEl) {
-        logoEl.src = school.logo_url || 'https://placehold.co/96x96/1e3a8a/ffffff?text=COLEGIO';
+        logoEl.src = school.logo_url || 'https://placehold.co/180x80/1e3a8a/ffffff?text=COLEGIO';
       }
 
       const isPaused = school.active === false;
@@ -1900,7 +1888,7 @@
       const evId = document.getElementById('ev-id').value;
       if (!evId) return;
       appState.events = appState.events.filter((x) => x.id !== evId);
-      appState.payments = appState.payments.filter((p) => p.event_id !== evId);
+      appState.receipts = appState.receipts.filter((r) => r.event_id !== evId);
       const school = getActiveSchool();
       const remaining = school ? getSchoolEvents(school.id) : [];
       appState.activeEventId = remaining[0]?.id || null;
@@ -2004,7 +1992,7 @@
 
     async function deleteStudent(studentId) {
       appState.students = appState.students.filter((s) => s.id !== studentId);
-      appState.payments = appState.payments.filter((p) => p.student_id !== studentId);
+      appState.receipts = appState.receipts.filter((r) => r.student_id !== studentId);
       if (db) {
         try {
           await db.from('alumnos').delete().eq('id', studentId);
@@ -2041,25 +2029,30 @@
       const studentId = document.getElementById('pay-student-id').value;
       const amount = Math.max(0, Number(document.getElementById('pay-amount').value) || 0);
       const method = document.getElementById('pay-method').value;
-      const note = document.getElementById('pay-note').value.trim();
+      const noteInput = document.getElementById('pay-note').value.trim();
 
       if (!school || !ev || !studentId || amount <= 0) return;
 
-      const payment = {
-        id: `pay-${Date.now()}`,
+      const composedNote = noteInput
+        ? `Pago en ${method} registrado por Admin - ${noteInput}`
+        : `Pago en ${method} registrado por Admin`;
+
+      const receiptRecord = {
+        id: `rec_${Date.now()}`,
         school_id: school.id,
-        event_id: ev.id,
         student_id: studentId,
+        event_id: ev.id,
         amount,
-        method,
-        note,
+        status: 'approved',
+        image_url: 'https://placehold.co/600x400/ecfdf5/065f46?text=Pago+Registrado',
+        note: composedNote,
         created_at: new Date().toISOString()
       };
 
-      appState.payments.push(payment);
+      appState.receipts.push(receiptRecord);
       if (db) {
         try {
-          await db.from('pagos').insert(payment);
+          await db.from('comprobantes').insert(receiptRecord);
         } catch (_err) {
           // Modo local
         }
@@ -2089,7 +2082,9 @@
         <div class="text-slate-600">Asignado: <strong>${formatCurrency(target)}</strong> • Pagado: <strong class="text-emerald-700">${formatCurrency(paid)}</strong></div>
       `;
 
-      const studentPayments = appState.payments.filter((p) => p.event_id === ev.id && p.student_id === st.id);
+      const studentPayments = appState.receipts.filter(
+        (r) => r.event_id === ev.id && r.student_id === st.id && String(r.status || '').toLowerCase() === 'approved'
+      );
       const payList = document.getElementById('adjust-payments-list');
       if (!studentPayments.length) {
         payList.innerHTML = `<p class="text-xs text-slate-400">Sin pagos registrados en este evento.</p>`;
@@ -2098,11 +2093,11 @@
           .map(
             (p) => `
             <div class="flex items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-xs">
-              <div>
+              <div class="min-w-0">
                 <span class="font-bold text-slate-900 tabular-nums">${formatCurrency(p.amount)}</span>
-                <span class="text-slate-500">• ${escapeHtml(p.method || 'Pago')} ${p.note ? `(${escapeHtml(p.note)})` : ''}</span>
+                <span class="text-slate-500">• ${escapeHtml(p.note || 'Pago aprobado')}</span>
               </div>
-              <div class="flex gap-1.5">
+              <div class="flex gap-1.5 shrink-0">
                 <button type="button" onclick="editSinglePayment('${escapeHtml(p.id)}')" class="px-2 py-1 rounded bg-white border border-slate-300 font-bold text-slate-700">Editar</button>
                 <button type="button" onclick="deleteSinglePayment('${escapeHtml(p.id)}')" class="px-2 py-1 rounded bg-rose-50 text-rose-700 font-bold">Borrar</button>
               </div>
@@ -2149,14 +2144,14 @@
     }
 
     async function editSinglePayment(paymentId) {
-      const payment = appState.payments.find((p) => p.id === paymentId);
+      const payment = appState.receipts.find((p) => p.id === paymentId);
       if (!payment) return;
       const updatedAmount = Math.max(0, Number(window.prompt('Nuevo importe ($):', String(payment.amount))) || 0);
       if (!updatedAmount) return;
       payment.amount = updatedAmount;
       if (db) {
         try {
-          await db.from('pagos').update({ amount: updatedAmount }).eq('id', payment.id);
+          await db.from('comprobantes').update({ amount: updatedAmount }).eq('id', payment.id);
         } catch (_err) {
           // Modo local
         }
@@ -2167,13 +2162,13 @@
     }
 
     async function deleteSinglePayment(paymentId) {
-      const payment = appState.payments.find((p) => p.id === paymentId);
+      const payment = appState.receipts.find((p) => p.id === paymentId);
       if (!payment) return;
       const studentId = payment.student_id;
-      appState.payments = appState.payments.filter((p) => p.id !== paymentId);
+      appState.receipts = appState.receipts.filter((p) => p.id !== paymentId);
       if (db) {
         try {
-          await db.from('pagos').delete().eq('id', paymentId);
+          await db.from('comprobantes').delete().eq('id', paymentId);
         } catch (_err) {
           // Modo local
         }
@@ -2193,20 +2188,21 @@
       const amount = Math.max(0, Number(document.getElementById('parent-rec-amount').value) || 0);
       const note = document.getElementById('parent-rec-note').value.trim();
       const file = document.getElementById('parent-rec-file')?.files?.[0];
-      let imageUrl = '';
+      let imageUrl = 'https://placehold.co/600x400/eff6ff/1d4ed8?text=Comprobante+Enviado';
       if (file) {
         imageUrl = await compressImageToDataUrl(file, 900, 0.72);
       }
 
       const rec = {
-        id: `rec-${Date.now()}`,
+        id: `rec_${Date.now()}`,
         school_id: school.id,
-        event_id: ev.id,
         student_id: student.id,
+        event_id: ev.id,
         amount,
-        note,
+        status: 'pending',
         image_url: imageUrl,
-        status: 'pending'
+        note,
+        created_at: new Date().toISOString()
       };
 
       appState.receipts.push(rec);
@@ -2227,22 +2223,9 @@
       if (!rec) return;
       rec.status = 'approved';
 
-      const payment = {
-        id: `pay-${Date.now()}`,
-        school_id: rec.school_id,
-        event_id: rec.event_id,
-        student_id: rec.student_id,
-        amount: Number(rec.amount) || 0,
-        method: 'Comprobante Aprobado',
-        note: rec.note || '',
-        created_at: new Date().toISOString()
-      };
-      appState.payments.push(payment);
-
       if (db) {
         try {
           await db.from('comprobantes').update({ status: 'approved' }).eq('id', rec.id);
-          await db.from('pagos').insert(payment);
         } catch (_err) {
           // Modo local
         }
@@ -2358,18 +2341,19 @@
 
       const dataUrl = await compressImageToDataUrl(file, 1100, 0.75);
       const photo = {
-        id: `pho-${Date.now()}`,
+        id: `pho_${Date.now()}`,
         school_id: school.id,
         event_id: eventId,
-        author: document.getElementById('photo-author').value.trim() || 'Familia',
+        image_url: dataUrl,
         caption: document.getElementById('photo-caption').value.trim(),
-        image_url: dataUrl
+        author: document.getElementById('photo-author').value.trim() || 'Familia',
+        created_at: new Date().toISOString()
       };
 
       appState.photos.unshift(photo);
       if (db) {
         try {
-          await db.from('fotos').insert(photo);
+          await db.from('fotos_evento').insert(photo);
         } catch (_err) {
           // Modo local
         }
