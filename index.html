@@ -907,7 +907,7 @@
             name: st.name,
             dni: String(st.dni || ''),
             parentName: st.parent_name || '',
-            phone: String(st.phone ?? st.telefono ?? st.celular ?? '')
+            phone: String(st.parent_phone ?? st.phone ?? st.telefono ?? st.celular ?? '')
           }));
           appState.events = (evRes.data || []).map(ev => ({
             id: ev.id,
