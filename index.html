@@ -771,8 +771,10 @@
     // =========================================================================
     // 1. CONFIGURACIÓN DE SUPABASE Y ESTADO GLOBAL
     // =========================================================================
-    const SUPABASE_URL = 'https://zoxmbykcvvubwckqhjyq.supabase.co';
-    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpveG1ieWtjdnZ1Yndja3FoanlxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMzNTc5MTAsImV4cCI6MjA4ODkzMzkxMH0.c4m475d72_1x8_oN-3Q5mD7_u9eP4z5W4t7_78X-1kU';
+    const SUPABASE_URL = 'https://vbhjxlokvwlineglprkl.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_WrIBq8IQEZLFMHSggN1r8A_Mnhl7GL1';
+    const STORAGE_BUCKET = 'colecta-archivos';
+
     let db = null;
     try {
       if (window.supabase && typeof window.supabase.createClient === 'function') {
@@ -1961,20 +1963,35 @@
         name,
         dni,
         parent_name: parentName,
-        phone,
+        parent_phone: phone,
         is_companion: isCompanion
+      };
+
+      const localStudent = {
+        ...payload,
+        phone
       };
 
       const existingIdx = appState.students.findIndex((s) => s.id === payload.id);
       if (existingIdx >= 0) {
-        appState.students[existingIdx] = { ...appState.students[existingIdx], ...payload };
+        appState.students[existingIdx] = { ...appState.students[existingIdx], ...localStudent };
       } else {
-        appState.students.push(payload);
+        appState.students.push(localStudent);
       }
 
       if (db) {
         try {
-          await db.from('alumnos').upsert(payload);
+          const { error } = await db.from('alumnos').upsert(payload);
+          if (error) {
+            await db.from('alumnos').upsert({
+              id: payload.id,
+              school_id: payload.school_id,
+              name: payload.name,
+              dni: payload.dni,
+              parent_name: payload.parent_name,
+              parent_phone: payload.parent_phone
+            });
+          }
         } catch (_err) {
           // Modo local
         }
