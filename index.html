@@ -741,10 +741,18 @@
     // Inicialización segura dentro de una función async
     async function initApp() {
       try {
+        applyUrlContext();
+        renderAll();
         await syncFromCloud(false);
       } catch (err) {
         console.error('Error al inicializar la aplicación:', err);
       }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
     }
 
     // =========================================================================
