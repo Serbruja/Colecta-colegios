@@ -907,7 +907,7 @@
             name: st.name,
             dni: String(st.dni || ''),
             parentName: st.parent_name || '',
-            phone: String(st.phone || '')
+            phone: String(st.phone ?? st.telefono ?? st.celular ?? '')
           }));
           appState.events = (evRes.data || []).map(ev => ({
             id: ev.id,
@@ -2188,6 +2188,32 @@
     // =========================================================================
     // 12. WHATSAPP DIRECTO, LOGO DEL COLEGIO Y PANEL MULTI-COLEGIO
     // =========================================================================
+    function formatWhatsAppPhone(rawPhone) {
+      let digits = String(rawPhone || '').replace(/\D/g, '');
+      if (!digits) return '';
+
+      // Quitar prefijo 0 inicial si lo cargaron con 0 (ej. 011... -> 11...)
+      if (digits.startsWith('0') && !digits.startsWith('00')) {
+        digits = digits.slice(1);
+      }
+
+      // Si empieza con 54 y falta el 9 móvil, agregarlo (ej. 5411... -> 54911...)
+      if (digits.startsWith('54') && !digits.startsWith('549') && digits.length >= 12) {
+        digits = '549' + digits.slice(2);
+      }
+
+      // Si es número local sin código de país (10 dígitos) y arranca con 11
+      if (!digits.startsWith('54') && digits.length === 10 && digits.startsWith('11')) {
+        digits = '549' + digits;
+      }
+
+      // Quitar "15" intermedio típico de celulares argentinos si quedó pegado al área
+      // Ej: 549111555443322 -> 5491155443322
+      digits = digits.replace(/^(549\d{2,4})15(\d{6,8})$/, '$1$2');
+
+      return digits;
+    }
+
     function openWhatsAppModal(studentId, dueAmount) {
       const school = getActiveSchool();
       const ev = getActiveEvent(school);
@@ -2206,7 +2232,7 @@
       const ta = document.getElementById('wa-message-text');
       ta.value = msg;
 
-      const cleanPhone = String(stu.phone || '').replace(/\D/g, '');
+      const cleanPhone = formatWhatsAppPhone(stu.phone);
       document.getElementById('wa-call-link').href = cleanPhone ? `tel:${cleanPhone}` : '#';
 
       const updateWaLink = () => {
