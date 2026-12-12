@@ -157,7 +157,7 @@
       <!-- Sub-navegación del Administrador -->
       <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
         <button onclick="switchAdminTab('cobranzas')" id="tab-admin-cobranzas" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white shadow-sm whitespace-nowrap transition">
-          📊 Cobranzas 
+          📊 Cobranzas
         </button>
         <button onclick="switchAdminTab('comprobantes')" id="tab-admin-comprobantes" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 whitespace-nowrap transition flex items-center gap-1.5">
           🧾 Comprobantes Recibidos
@@ -253,7 +253,7 @@
         <div id="receipts-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
       </div>
 
-      <!-- SUB-VISTA C: ALUMNOS Y TUTORES -->
+      <!-- SUB-VISTA C: ALUMNOS Y PADRES -->
       <div id="admin-sub-alumnos" class="hidden space-y-4">
         <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
@@ -1522,10 +1522,24 @@
       e.preventDefault();
       const school = getActiveSchool();
       const id = document.getElementById('stu-id').value;
+      const cleanDni = document.getElementById('stu-dni').value.replace(/\D/g, '');
+
+      if (!cleanDni) {
+        showToast('Ingresá un DNI numérico válido', 'error');
+        return;
+      }
+
+      // Validar DNI duplicado dentro del mismo colegio (excluyendo al mismo alumno si se está editando)
+      const duplicate = appState.students.find(s => s.dni.replace(/\D/g, '') === cleanDni && s.id !== id);
+      if (duplicate) {
+        showToast(`El DNI ${cleanDni} ya está registrado para ${duplicate.name}`, 'error');
+        return;
+      }
+
       const payload = {
         school_id: school.id,
         name: document.getElementById('stu-name').value.trim(),
-        dni: document.getElementById('stu-dni').value.replace(/\D/g, ''),
+        dni: cleanDni,
         parent_name: document.getElementById('stu-parent').value.trim(),
         parent_phone: document.getElementById('stu-phone').value.trim()
       };
