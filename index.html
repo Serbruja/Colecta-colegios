@@ -139,6 +139,9 @@
           <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Evento Activo:</span>
           <select id="admin-event-select" onchange="changeActiveEvent(this.value)" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
           </select>
+          <button onclick="openEditEventModal()" title="Editar datos del evento seleccionado" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+            ✏️ Editar Evento
+          </button>
           <button onclick="openEventModal()" class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">
             + Nuevo Evento
           </button>
@@ -366,85 +369,160 @@
               <input type="number" id="p-receipt-amount" required min="1" step="1" placeholder="Ej: 15000" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold tabular-nums" />
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-600 mb-1">Comprobante (Foto o Captura)</label>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Foto o Captura del Comprobante</label>
               <input type="file" id="p-receipt-file" accept="image/*" required class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
             </div>
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Nota o aclaración (opcional)</label>
-            <input type="text" id="p-receipt-note" placeholder="Ej: Transferencia desde MercadoPago de mamá" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <label class="block text-xs font-bold text-slate-600 mb-1">Nota / Referencia (opcional)</label>
+            <input type="text" id="p-receipt-note" placeholder="Ej: Transferencia desde Mercado Pago a nombre de Juan" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
           </div>
-          <button type="submit" id="btn-submit-receipt" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-sm transition">
+          <button type="submit" id="btn-submit-receipt" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition">
             Enviar Comprobante al Administrador
           </button>
         </form>
 
-        <!-- Mis Comprobantes Enviados -->
+        <!-- Historial Propio de Comprobantes Enviados -->
         <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
-          <h4 class="font-bold text-slate-800 text-sm">Historial de tus Comprobantes</h4>
+          <h4 class="font-bold text-slate-800 text-sm">Mis Comprobantes Enviados en este Evento</h4>
           <div id="p-my-receipts-list" class="space-y-2"></div>
         </div>
       </div>
 
-      <!-- Listado Informativo de Compañeros (SOLO NOMBRES, CERO DATOS FINANCIEROS) -->
-      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-        <div class="flex items-center justify-between mb-2">
-          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Listado de Alumnos del Curso</h4>
-          <span class="text-[11px] text-slate-400">Solo informativo</span>
-        </div>
+      <!-- Listado Público Solo de Nombres (Sin Saldos ni Deudas) -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+        <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Alumnos Inscriptos en el Curso</p>
         <div id="parent-public-roster" class="flex flex-wrap gap-1.5"></div>
       </div>
     </section>
 
     <!-- ===================================================================== -->
-    <!-- VISTA 3: ÁLBUM DE FOTOS DEL EVENTO (COMPARTIDO)                       -->
+    <!-- VISTA 3: ÁLBUM DE FOTOS COMPARTIDO DEL EVENTO                         -->
     <!-- ===================================================================== -->
     <section id="view-photos" class="hidden space-y-5 fade-in">
-      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 class="text-base sm:text-lg font-extrabold text-slate-900">📸 Álbum de Fotos del Evento</h2>
-          <p class="text-xs text-slate-500">Recuerdos compartidos del curso y salidas educativas.</p>
+          <p class="text-xs text-slate-500">Compartí y descargá recuerdos de cada salida o evento escolar.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <select id="photos-event-filter" onchange="renderEventPhotos()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-slate-50"></select>
-          <button onclick="openPhotoUploadModal()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">
+          <button onclick="openPhotoUploadModal()" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">
             + Subir Foto
           </button>
         </div>
       </div>
 
-      <div id="photos-gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
+      <div id="photos-gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </section>
-
   </main>
 
-  <!-- ======================================================================= -->
-  <!-- MODALES                                                                 -->
-  <!-- ======================================================================= -->
-
-  <!-- MODAL: WHATSAPP Y CONTACTO DIRECTO -->
+  <!-- MODAL: WHATSAPP / LLAMADA DIRECTA -->
   <div id="modal-whatsapp" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h3 class="font-extrabold text-slate-900 text-base">💬 Contactar Familia</h3>
+        <h3 class="font-extrabold text-slate-900 text-base">💬 Contactar a Padre / Madre</h3>
         <button onclick="closeModal('modal-whatsapp')" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
       </div>
-      <div class="bg-slate-50 p-3 rounded-xl text-xs space-y-1">
-        <p><span class="text-slate-500">Tutor:</span> <strong id="wa-parent-name"></strong></p>
+      <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs space-y-1">
+        <p><span class="text-slate-500">Padre / Madre:</span> <strong id="wa-parent-name"></strong></p>
         <p><span class="text-slate-500">Alumno:</span> <strong id="wa-student-name"></strong></p>
-        <p><span class="text-slate-500">Celular:</span> <strong id="wa-phone-display" class="tabular-nums"></strong></p>
+        <p><span class="text-slate-500">Teléfono:</span> <strong id="wa-phone-display" class="tabular-nums"></strong></p>
       </div>
       <div>
-        <label class="block text-xs font-bold text-slate-600 mb-1">Mensaje prearmado (editable)</label>
+        <label class="block text-xs font-bold text-slate-600 mb-1">Mensaje pre-armado (podés editarlo):</label>
         <textarea id="wa-message-text" rows="4" class="w-full p-3 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
       </div>
-      <div class="grid grid-cols-2 gap-2.5">
-        <a id="wa-call-link" href="#" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold text-center flex items-center justify-center gap-1.5">
-          <span>📞</span> Llamar
+      <div class="grid grid-cols-2 gap-2">
+        <a id="wa-call-link" href="#" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs text-center transition">
+          📞 Llamar por Teléfono
         </a>
-        <a id="wa-send-link" href="#" target="_blank" rel="noopener noreferrer" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold text-center flex items-center justify-center gap-1.5">
-          <span>💬</span> Abrir WhatsApp
+        <a id="wa-send-link" href="#" target="_blank" rel="noopener noreferrer" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs text-center shadow-sm transition">
+          💬 Abrir WhatsApp
         </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: NUEVO / EDITAR EVENTO -->
+  <div id="modal-event" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <form onsubmit="saveEvent(event)" class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 id="modal-event-title" class="font-extrabold text-slate-900 text-base">Crear Nuevo Evento</h3>
+        <button type="button" onclick="closeModal('modal-event')" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+      <input type="hidden" id="ev-id" />
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">Nombre del Evento</label>
+        <input type="text" id="ev-name" required placeholder="Ej: Viaje a Temaikèn" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Fecha</label>
+          <input type="date" id="ev-date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Valor por Alumno ($)</label>
+          <input type="number" id="ev-amount" required min="0" step="1" placeholder="25000" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold tabular-nums" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">Alias / CBU para Transferencias</label>
+        <input type="text" id="ev-alias" required placeholder="Ej: sexto.grado.sanmartin" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">Descripción / Detalles</label>
+        <input type="text" id="ev-desc" placeholder="Incluye micro y entrada" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+      </div>
+      <div class="flex justify-between items-center pt-2">
+        <button type="button" id="btn-delete-event" onclick="deleteActiveEvent()" class="hidden px-3 py-2 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100">Eliminar</button>
+        <div class="flex gap-2 ml-auto">
+          <button type="button" onclick="closeModal('modal-event')" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100">Cancelar</button>
+          <button type="submit" id="btn-submit-event" class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700">Crear Evento</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- MODAL: AJUSTAR MONTO INDIVIDUAL / PAGOS DEL ALUMNO EN EL EVENTO -->
+  <div id="modal-student-event-adjust" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="font-extrabold text-slate-900 text-base">✏️ Ajustar Cuenta del Alumno</h3>
+          <p id="adj-subtitle" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button type="button" onclick="closeModal('modal-student-event-adjust')" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+
+      <input type="hidden" id="adj-student-id" />
+
+      <!-- Monto Personalizado / Baja del Evento -->
+      <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3">
+        <div class="flex items-center justify-between">
+          <label class="text-xs font-extrabold uppercase text-slate-700">Monto a Abonar en este Evento ($)</label>
+          <span id="adj-default-hint" class="text-[11px] text-slate-500"></span>
+        </div>
+        <div class="flex gap-2">
+          <input type="number" id="adj-custom-amount" min="0" step="1" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-extrabold tabular-nums bg-white" />
+          <button type="button" onclick="markStudentDroppedOut()" class="px-3 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-bold shrink-0" title="Dar de baja del evento (monto $0)">
+            Dar de Baja ($0)
+          </button>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <button type="button" onclick="resetStudentCustomAmount()" class="text-xs font-bold text-slate-500 hover:text-slate-800 underline">
+            Restaurar valor general
+          </button>
+          <button type="button" onclick="saveStudentCustomAmount()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">
+            Guardar Monto
+          </button>
+        </div>
+      </div>
+
+      <!-- Historial Editable de Pagos Aprobados del Alumno -->
+      <div class="space-y-2">
+        <h4 class="text-xs font-extrabold uppercase text-slate-600">Pagos Registrados / Aprobados</h4>
+        <div id="adj-payments-list" class="space-y-2"></div>
       </div>
     </div>
   </div>
@@ -476,42 +554,6 @@
       <div class="flex justify-end gap-2 pt-2">
         <button type="button" onclick="closeModal('modal-student')" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100">Cancelar</button>
         <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700">Guardar Alumno</button>
-      </div>
-    </form>
-  </div>
-
-  <!-- MODAL: NUEVO EVENTO -->
-  <div id="modal-event" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-    <form onsubmit="saveEvent(event)" class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h3 class="font-extrabold text-slate-900 text-base">Crear Nuevo Evento</h3>
-        <button type="button" onclick="closeModal('modal-event')" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-slate-600 mb-1">Nombre del Evento</label>
-        <input type="text" id="ev-name" required placeholder="Ej: Viaje a Temaikèn" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
-      </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">Fecha</label>
-          <input type="date" id="ev-date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">Valor por Alumno ($)</label>
-          <input type="number" id="ev-amount" required min="1" step="1" placeholder="25000" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold tabular-nums" />
-        </div>
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-slate-600 mb-1">Alias / CBU para Transferencias</label>
-        <input type="text" id="ev-alias" required placeholder="Ej: sexto.grado.sanmartin" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-slate-600 mb-1">Descripción / Detalles</label>
-        <input type="text" id="ev-desc" placeholder="Incluye micro y entrada" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
-      </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button type="button" onclick="closeModal('modal-event')" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100">Cancelar</button>
-        <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700">Crear Evento</button>
       </div>
     </form>
   </div>
@@ -1072,18 +1114,35 @@
     // =========================================================================
     // 7. CÁLCULO DE COBRANZAS, DEUDORES Y EXPORTACIÓN CSV
     // =========================================================================
+    function getStudentEventTarget(studentId, event) {
+      if (!event) return 0;
+      const localMap = JSON.parse(localStorage.getItem(`ev_custom_${event.id}`) || '{}');
+      const dbMap = (event.custom_amounts && typeof event.custom_amounts === 'object') ? event.custom_amounts : {};
+      const merged = { ...dbMap, ...localMap };
+      if (Object.prototype.hasOwnProperty.call(merged, studentId) && merged[studentId] !== null && merged[studentId] !== undefined) {
+        return Math.max(0, Math.round(Number(merged[studentId])));
+      }
+      return Math.round(Number(event.amount) || 0);
+    }
+
     function getStudentFinancials(studentId, event) {
-      if (!event) return { paid: 0, due: 0, status: 'pending' };
+      if (!event) return { paid: 0, due: 0, target: 0, status: 'pending', isCustom: false, isExempt: false };
       const approvedReceipts = appState.receipts.filter(r =>
         r.student_id === studentId && r.event_id === event.id && r.status === 'approved'
       );
       const paid = approvedReceipts.reduce((acc, r) => acc + Math.round(Number(r.amount) || 0), 0);
-      const total = Math.round(Number(event.amount) || 0);
-      const due = Math.max(0, total - paid);
+      const defaultTotal = Math.round(Number(event.amount) || 0);
+      const target = getStudentEventTarget(studentId, event);
+      const isCustom = target !== defaultTotal;
+      const isExempt = target === 0 && defaultTotal > 0;
+      const due = Math.max(0, target - paid);
+
       let status = 'pending';
-      if (paid >= total && total > 0) status = 'paid';
+      if (isExempt) status = 'exempt';
+      else if (paid >= target && target > 0) status = 'paid';
       else if (paid > 0) status = 'partial';
-      return { paid, due, status };
+
+      return { paid, due, target, status, isCustom, isExempt };
     }
 
     function renderCobranzasDashboard() {
@@ -1101,15 +1160,20 @@
       const filterStatus = document.getElementById('filter-status-cobranzas').value;
 
       let totalCollected = 0;
-      let totalExpected = appState.students.length * Math.round(Number(event.amount) || 0);
+      let totalExpected = 0;
       let debtorsCount = 0;
       let paidStudentsCount = 0;
+      let activeParticipantsCount = 0;
 
       const rows = appState.students.map(stu => {
         const fin = getStudentFinancials(stu.id, event);
         totalCollected += fin.paid;
-        if (fin.due > 0) debtorsCount++;
-        if (fin.status === 'paid') paidStudentsCount++;
+        totalExpected += fin.target;
+        if (!fin.isExempt) {
+          activeParticipantsCount++;
+          if (fin.due > 0) debtorsCount++;
+          if (fin.status === 'paid') paidStudentsCount++;
+        }
         return { stu, fin };
       });
 
@@ -1122,7 +1186,7 @@
       document.getElementById('kpi-debtors-count').textContent = `${debtorsCount} familias con saldo`;
       document.getElementById('kpi-percent').textContent = `${pct}%`;
       document.getElementById('kpi-progress-bar').style.width = `${pct}%`;
-      document.getElementById('kpi-paid-ratio').textContent = `${paidStudentsCount} / ${appState.students.length}`;
+      document.getElementById('kpi-paid-ratio').textContent = `${paidStudentsCount} / ${activeParticipantsCount}`;
 
       const filtered = rows.filter(({ stu, fin }) => {
         const matchesText = !query ||
@@ -1141,17 +1205,24 @@
       }
 
       tbody.innerHTML = filtered.map(({ stu, fin }) => {
-        const badgeHtml = fin.status === 'paid'
-          ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800">Pagado</span>`
-          : fin.status === 'partial'
-            ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800">Parcial</span>`
-            : `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-rose-100 text-rose-800">Pendiente</span>`;
+        const badgeHtml = fin.status === 'exempt'
+          ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-slate-200 text-slate-700">No participa</span>`
+          : fin.status === 'paid'
+            ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800">Pagado</span>`
+            : fin.status === 'partial'
+              ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800">Parcial</span>`
+              : `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-rose-100 text-rose-800">Pendiente</span>`;
+
+        const customTag = fin.isCustom && !fin.isExempt
+          ? `<div class="text-[10px] font-bold text-blue-600">Cuota especial: ${formatARS(fin.target)}</div>`
+          : '';
 
         return `
-          <tr class="hover:bg-slate-50 transition">
+          <tr class="hover:bg-slate-50 transition ${fin.isExempt ? 'opacity-65' : ''}">
             <td class="py-3 px-4">
               <div class="font-bold text-slate-900">${escapeHtml(stu.name)}</div>
               <div class="text-xs text-slate-400 tabular-nums">DNI: ${escapeHtml(stu.dni)}</div>
+              ${customTag}
             </td>
             <td class="py-3 px-4 font-medium text-slate-700">${escapeHtml(stu.parent_name)}</td>
             <td class="py-3 px-4">
@@ -1162,7 +1233,10 @@
             <td class="py-3 px-4 text-right font-bold text-emerald-700 tabular-nums">${formatARS(fin.paid)}</td>
             <td class="py-3 px-4 text-right font-extrabold ${fin.due > 0 ? 'text-rose-600' : 'text-slate-400'} tabular-nums">${formatARS(fin.due)}</td>
             <td class="py-3 px-4 text-center">${badgeHtml}</td>
-            <td class="py-3 px-4 text-right">
+            <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
+              <button onclick="openStudentAdjustModal('${stu.id}')" class="px-2.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold transition" title="Editar monto individual o pagos">
+                ✏️ Ajustar
+              </button>
               <button onclick="openManualPaymentModal('${stu.id}')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition" title="Cargar pago manual">
                 + Pago
               </button>
@@ -1384,13 +1458,16 @@
 
       document.getElementById('p-student-name').textContent = stu.name;
       document.getElementById('p-parent-info').textContent = `Tutor: ${stu.parent_name} • DNI: ${stu.dni}`;
-      document.getElementById('p-event-total').textContent = formatARS(event.amount);
+      document.getElementById('p-event-total').textContent = formatARS(fin.target);
       document.getElementById('p-event-paid').textContent = formatARS(fin.paid);
       document.getElementById('p-event-due').textContent = formatARS(fin.due);
       document.getElementById('p-event-alias').textContent = event.alias || 'Consultar con el administrador';
 
       const statusBadge = document.getElementById('p-status-badge');
-      if (fin.status === 'paid') {
+      if (fin.status === 'exempt') {
+        statusBadge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-slate-200 text-slate-700';
+        statusBadge.textContent = 'No participa';
+      } else if (fin.status === 'paid') {
         statusBadge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800';
         statusBadge.textContent = '✓ Al Día';
       } else if (fin.status === 'partial') {
@@ -1567,6 +1644,10 @@
     }
 
     function openEventModal() {
+      document.getElementById('modal-event-title').textContent = 'Crear Nuevo Evento';
+      document.getElementById('btn-submit-event').textContent = 'Crear Evento';
+      document.getElementById('btn-delete-event').classList.add('hidden');
+      document.getElementById('ev-id').value = '';
       document.getElementById('ev-name').value = '';
       document.getElementById('ev-date').value = new Date().toISOString().split('T')[0];
       document.getElementById('ev-amount').value = '';
@@ -1575,12 +1656,29 @@
       openModal('modal-event');
     }
 
+    function openEditEventModal() {
+      const ev = getActiveEvent();
+      if (!ev) {
+        showToast('No hay evento seleccionado para editar', 'error');
+        return;
+      }
+      document.getElementById('modal-event-title').textContent = '✏️ Editar Evento';
+      document.getElementById('btn-submit-event').textContent = 'Guardar Cambios';
+      document.getElementById('btn-delete-event').classList.remove('hidden');
+      document.getElementById('ev-id').value = ev.id;
+      document.getElementById('ev-name').value = ev.name || '';
+      document.getElementById('ev-date').value = ev.date || new Date().toISOString().split('T')[0];
+      document.getElementById('ev-amount').value = ev.amount || 0;
+      document.getElementById('ev-alias').value = ev.alias || '';
+      document.getElementById('ev-desc').value = ev.description || '';
+      openModal('modal-event');
+    }
+
     async function saveEvent(e) {
       e.preventDefault();
       const school = getActiveSchool();
-      const newEv = {
-        id: 'ev_' + Date.now(),
-        school_id: school.id,
+      const existingId = document.getElementById('ev-id').value;
+      const payload = {
         name: document.getElementById('ev-name').value.trim(),
         date: document.getElementById('ev-date').value,
         amount: Math.round(Number(document.getElementById('ev-amount').value)),
@@ -1588,14 +1686,169 @@
         description: document.getElementById('ev-desc').value.trim()
       };
 
-      await db.from('eventos').insert([newEv]);
-      school.active_event_id = newEv.id;
-      await db.from('colegios').update({ active_event_id: newEv.id }).eq('id', school.id);
+      if (existingId) {
+        const { error } = await db.from('eventos').update(payload).eq('id', existingId);
+        if (error) {
+          showToast('Error al actualizar el evento', 'error');
+          return;
+        }
+        const idx = appState.events.findIndex(ev => ev.id === existingId);
+        if (idx >= 0) appState.events[idx] = { ...appState.events[idx], ...payload };
+        closeModal('modal-event');
+        renderAll();
+        showToast('Evento actualizado correctamente', 'success');
+      } else {
+        const newEv = {
+          id: 'ev_' + Date.now(),
+          school_id: school.id,
+          ...payload
+        };
 
-      appState.events.unshift(newEv);
+        await db.from('eventos').insert([newEv]);
+        school.active_event_id = newEv.id;
+        await db.from('colegios').update({ active_event_id: newEv.id }).eq('id', school.id);
+
+        appState.events.unshift(newEv);
+        closeModal('modal-event');
+        renderAll();
+        showToast('Evento creado correctamente', 'success');
+      }
+    }
+
+    async function deleteActiveEvent() {
+      const evId = document.getElementById('ev-id').value;
+      const school = getActiveSchool();
+      if (!evId || !school) return;
+
+      await db.from('eventos').delete().eq('id', evId);
+      appState.events = appState.events.filter(e => e.id !== evId);
+      const nextEvId = appState.events[0]?.id || null;
+      school.active_event_id = nextEvId;
+      await db.from('colegios').update({ active_event_id: nextEvId }).eq('id', school.id);
+
       closeModal('modal-event');
       renderAll();
-      showToast('Evento creado correctamente', 'success');
+      showToast('Evento eliminado', 'success');
+    }
+
+    // =========================================================================
+    // 11B. AJUSTE INDIVIDUAL POR ALUMNO Y EDICIÓN DE PAGOS
+    // =========================================================================
+    function openStudentAdjustModal(studentId) {
+      const stu = appState.students.find(s => s.id === studentId);
+      const event = getActiveEvent();
+      if (!stu || !event) return;
+
+      const fin = getStudentFinancials(stu.id, event);
+      document.getElementById('adj-student-id').value = stu.id;
+      document.getElementById('adj-subtitle').textContent = `${stu.name} • Evento: ${event.name}`;
+      document.getElementById('adj-default-hint').textContent = `Valor general: ${formatARS(event.amount)}`;
+      document.getElementById('adj-custom-amount').value = fin.target;
+
+      renderStudentPaymentsInAdjustModal(stu.id, event.id);
+      openModal('modal-student-event-adjust');
+    }
+
+    function renderStudentPaymentsInAdjustModal(studentId, eventId) {
+      const container = document.getElementById('adj-payments-list');
+      const list = appState.receipts.filter(r => r.student_id === studentId && r.event_id === eventId);
+
+      if (!list.length) {
+        container.innerHTML = `<p class="text-xs text-slate-400 bg-slate-50 p-3 rounded-xl border border-slate-100">Este alumno no tiene pagos registrados en este evento.</p>`;
+        return;
+      }
+
+      container.innerHTML = list.map(r => {
+        const statusLabel = r.status === 'approved' ? 'Aprobado' : r.status === 'rejected' ? 'Rechazado' : 'Pendiente';
+        const statusColor = r.status === 'approved' ? 'text-emerald-700 bg-emerald-50' : r.status === 'rejected' ? 'text-rose-700 bg-rose-50' : 'text-amber-700 bg-amber-50';
+        return `
+          <div class="p-3 rounded-xl border border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] font-extrabold px-2 py-0.5 rounded ${statusColor}">${statusLabel}</span>
+              <input type="number" id="edit-rec-amt-${r.id}" value="${Math.round(Number(r.amount) || 0)}" min="0" step="1" class="w-28 px-2.5 py-1 rounded-lg border border-slate-300 text-xs font-extrabold tabular-nums" />
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="updateSingleReceiptAmount('${r.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
+                Guardar
+              </button>
+              <button type="button" onclick="deleteSingleReceipt('${r.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">
+                Borrar
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function persistCustomAmountMap(event, studentId, newTargetOrNull) {
+      const localMap = JSON.parse(localStorage.getItem(`ev_custom_${event.id}`) || '{}');
+      const dbMap = (event.custom_amounts && typeof event.custom_amounts === 'object') ? { ...event.custom_amounts } : {};
+      const merged = { ...dbMap, ...localMap };
+
+      if (newTargetOrNull === null) {
+        delete merged[studentId];
+      } else {
+        merged[studentId] = Math.max(0, Math.round(Number(newTargetOrNull)));
+      }
+
+      localStorage.setItem(`ev_custom_${event.id}`, JSON.stringify(merged));
+      event.custom_amounts = merged;
+      await db.from('eventos').update({ custom_amounts: merged }).eq('id', event.id);
+    }
+
+    async function saveStudentCustomAmount() {
+      const studentId = document.getElementById('adj-student-id').value;
+      const event = getActiveEvent();
+      if (!studentId || !event) return;
+
+      const val = Math.max(0, Math.round(Number(document.getElementById('adj-custom-amount').value)));
+      await persistCustomAmountMap(event, studentId, val);
+      renderAll();
+      showToast('Monto individual actualizado', 'success');
+    }
+
+    async function markStudentDroppedOut() {
+      document.getElementById('adj-custom-amount').value = 0;
+      await saveStudentCustomAmount();
+      showToast('Alumno dado de baja de este evento ($0)', 'info');
+    }
+
+    async function resetStudentCustomAmount() {
+      const studentId = document.getElementById('adj-student-id').value;
+      const event = getActiveEvent();
+      if (!studentId || !event) return;
+
+      await persistCustomAmountMap(event, studentId, null);
+      document.getElementById('adj-custom-amount').value = event.amount;
+      renderAll();
+      showToast('Valor general restaurado', 'success');
+    }
+
+    async function updateSingleReceiptAmount(receiptId) {
+      const input = document.getElementById(`edit-rec-amt-${receiptId}`);
+      if (!input) return;
+      const newAmt = Math.max(0, Math.round(Number(input.value)));
+
+      const rec = appState.receipts.find(r => r.id === receiptId);
+      if (!rec) return;
+
+      rec.amount = newAmt;
+      await db.from('comprobantes').update({ amount: newAmt }).eq('id', receiptId);
+      renderAll();
+      showToast('Importe del pago actualizado', 'success');
+    }
+
+    async function deleteSingleReceipt(receiptId) {
+      const rec = appState.receipts.find(r => r.id === receiptId);
+      if (!rec) return;
+      const studentId = rec.student_id;
+      const eventId = rec.event_id;
+
+      await db.from('comprobantes').delete().eq('id', receiptId);
+      appState.receipts = appState.receipts.filter(r => r.id !== receiptId);
+      renderStudentPaymentsInAdjustModal(studentId, eventId);
+      renderAll();
+      showToast('Pago eliminado', 'success');
     }
 
     // =========================================================================
@@ -1604,31 +1857,29 @@
     function renderEventPhotos() {
       const filter = document.getElementById('photos-event-filter').value;
       const grid = document.getElementById('photos-gallery-grid');
-      const isAdmin = appState.currentRole === 'admin' || appState.adminUnlocked;
 
       const list = appState.photos.filter(p => filter === 'all' || p.event_id === filter);
-
       if (!list.length) {
-        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-10 text-center text-slate-400 text-sm border border-slate-200">Aún no hay fotos subidas en este álbum. ¡Sé el primero en compartir un recuerdo!</div>`;
+        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-10 text-center text-slate-400 text-sm border border-slate-200">Todavía no hay fotos subidas en este álbum. ¡Subí la primera!</div>`;
         return;
       }
 
-      grid.innerHTML = list.map(p => {
-        const ev = appState.events.find(e => e.id === p.event_id);
+      grid.innerHTML = list.map(ph => {
+        const ev = appState.events.find(e => e.id === ph.event_id);
         return `
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-            <div class="h-52 bg-slate-100 relative cursor-pointer" onclick="openLightbox('${p.image_url}', '${escapeHtml(p.caption)} (${escapeHtml(p.author)})')">
-              <img src="${p.image_url}" alt="${escapeHtml(p.caption)}" class="w-full h-full object-cover" />
+            <div class="h-56 bg-slate-100 relative cursor-pointer" onclick="openLightbox('${ph.image_url}', '${escapeHtml(ph.caption)}')">
+              <img src="${ph.image_url}" alt="${escapeHtml(ph.caption)}" class="w-full h-full object-cover" />
             </div>
-            <div class="p-3.5 flex-1 flex flex-col justify-between space-y-2">
+            <div class="p-3.5 flex-1 flex flex-col justify-between gap-2">
               <div>
                 <span class="text-[10px] font-bold uppercase text-blue-600">${ev ? escapeHtml(ev.name) : 'Evento'}</span>
-                <p class="text-xs sm:text-sm font-bold text-slate-800 mt-0.5">${escapeHtml(p.caption)}</p>
-                <p class="text-[11px] text-slate-400 mt-1">Por: ${escapeHtml(p.author)}</p>
+                <p class="font-bold text-sm text-slate-900 mt-0.5">${escapeHtml(ph.caption)}</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">Por: ${escapeHtml(ph.uploaded_by || 'Familia')}</p>
               </div>
               <div class="flex items-center justify-between pt-2 border-t border-slate-100">
-                <a href="${p.image_url}" download target="_blank" class="text-xs font-bold text-blue-600 hover:underline">⬇️ Ver / Descargar</a>
-                ${isAdmin ? `<button onclick="deleteEventPhoto('${p.id}')" class="text-xs font-bold text-rose-600 hover:underline">Eliminar</button>` : ''}
+                <a href="${ph.image_url}" download target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-blue-600 hover:underline">⬇️ Descargar</a>
+                ${appState.currentRole === 'admin' ? `<button onclick="deletePhoto('${ph.id}')" class="text-xs font-bold text-rose-600 hover:underline">Eliminar</button>` : ''}
               </div>
             </div>
           </div>
@@ -1638,12 +1889,9 @@
 
     function openPhotoUploadModal() {
       if (!appState.events.length) {
-        showToast('Primero debe existir al menos un evento', 'error');
+        showToast('Primero creá un evento para subir fotos', 'error');
         return;
       }
-      document.getElementById('photo-upload-file').value = '';
-      document.getElementById('photo-upload-caption').value = '';
-      document.getElementById('photo-upload-author').value = '';
       openModal('modal-photo-upload');
     }
 
@@ -1663,7 +1911,7 @@
         const author = document.getElementById('photo-upload-author').value.trim();
 
         const compressedBlob = await compressImageToBlob(file, 1280, 0.82);
-        const filePath = `${school.id}/album/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.jpg`;
+        const filePath = `${school.id}/fotos/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.jpg`;
 
         const { error: upErr } = await db.storage
           .from(STORAGE_BUCKET)
@@ -1678,13 +1926,14 @@
           event_id: eventId,
           image_url: pubData.publicUrl,
           caption,
-          author
+          uploaded_by: author
         };
 
         const { error: insErr } = await db.from('fotos_evento').insert([newPhoto]);
         if (insErr) throw insErr;
 
         appState.photos.unshift(newPhoto);
+        e.target.reset();
         closeModal('modal-photo-upload');
         renderEventPhotos();
         showToast('Foto publicada en el álbum', 'success');
@@ -1697,136 +1946,35 @@
       }
     }
 
-    async function deleteEventPhoto(photoId) {
-      await db.from('fotos_evento').delete().eq('id', photoId);
-      appState.photos = appState.photos.filter(p => p.id !== photoId);
+    async function deletePhoto(id) {
+      await db.from('fotos_evento').delete().eq('id', id);
+      appState.photos = appState.photos.filter(p => p.id !== id);
       renderEventPhotos();
-      showToast('Foto eliminada del álbum', 'success');
+      showToast('Foto eliminada', 'success');
     }
 
     // =========================================================================
-    // 13. GESTIÓN MULTI-COLEGIO (PANEL SÚPER-ADMIN SAAS)
+    // 13. GESTIÓN MULTI-COLEGIO (PANEL SÚPER-ADMIN SAAS Y LOGO)
     // =========================================================================
-    async function switchSchool(schoolId) {
-      appState.activeSchoolId = schoolId;
-      appState.adminUnlocked = false;
-      appState.verifiedParentStudentId = null;
-      localStorage.setItem('colecta_last_school_id', schoolId);
-      await loadSchoolData(schoolId);
-    }
-
-    function openSuperAdminModal() {
-      renderSuperAdminSchoolsList();
-      openModal('modal-superadmin');
-    }
-
-    function renderSuperAdminSchoolsList() {
-      const container = document.getElementById('superadmin-schools-list');
-      container.innerHTML = appState.schools.map(s => `
-        <div class="p-3.5 rounded-2xl border ${s.id === appState.activeSchoolId ? 'border-blue-400 bg-blue-50/40' : 'border-slate-200 bg-white'} flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="font-extrabold text-sm text-slate-900">${escapeHtml(s.name)}</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-white">${escapeHtml(s.code)}</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded ${s.active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${s.active ? 'Activa' : 'Pausada'}</span>
-            </div>
-            <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(s.grade)}</p>
-          </div>
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <button onclick="copyDirectSchoolLink('${s.code}')" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">
-              🔗 Link
-            </button>
-            <button onclick="toggleSchoolActive('${s.id}')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">
-              ${s.active ? 'Pausar' : 'Activar'}
-            </button>
-            <button onclick="switchSchool('${s.id}'); closeModal('modal-superadmin');" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold">
-              Entrar
-            </button>
-          </div>
-        </div>
-      `).join('');
-    }
-
-    async function createNewSchool(e) {
-      e.preventDefault();
-      const name = document.getElementById('new-sch-name').value.trim();
-      const grade = document.getElementById('new-sch-grade').value.trim();
-      const code = document.getElementById('new-sch-code').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-      const color = document.getElementById('new-sch-color').value;
-
-      if (!code) {
-        showToast('Ingresá un código alfanumérico válido', 'error');
-        return;
-      }
-
-      if (appState.schools.some(s => s.code === code)) {
-        showToast('Ese código de colegio ya existe', 'error');
-        return;
-      }
-
-      const newSchool = {
-        id: 'sch_' + Date.now(),
-        code,
-        name,
-        grade,
-        color,
-        active: true,
-        admin_pin: null,
-        active_event_id: null
-      };
-
-      const { error } = await db.from('colegios').insert([newSchool]);
-      if (error) {
-        showToast('Error al crear colegio en la nube', 'error');
-        return;
-      }
-
-      appState.schools.push(newSchool);
-      e.target.reset();
-      renderSuperAdminSchoolsList();
-      renderAll();
-      showToast(`Colegio ${name} creado con éxito`, 'success');
-    }
-
-    async function toggleSchoolActive(schoolId) {
-      const s = appState.schools.find(x => x.id === schoolId);
-      if (!s) return;
-      s.active = !s.active;
-      await db.from('colegios').update({ active: s.active }).eq('id', schoolId);
-      renderSuperAdminSchoolsList();
-      renderAll();
-    }
-
-    function copySchoolInviteLink() {
+    function openSchoolLogoModal() {
       const school = getActiveSchool();
       if (!school) return;
-      copyDirectSchoolLink(school.code);
-    }
-
-    function copyDirectSchoolLink(code) {
-      const base = window.location.origin + window.location.pathname;
-      const url = `${base}?colegio=${encodeURIComponent(code)}`;
-      copyToClipboard(url, `Enlace exclusivo (${code}) copiado`);
-    }
-
-    function openSchoolLogoModal() {
-      document.getElementById('school-logo-file').value = '';
       openModal('modal-school-logo');
     }
 
     async function saveSchoolLogo(e) {
       e.preventDefault();
-      const btn = document.getElementById('btn-save-school-logo');
+      const school = getActiveSchool();
       const file = document.getElementById('school-logo-file').files[0];
-      if (!file) return;
+      if (!school || !file) return;
 
+      const btn = document.getElementById('btn-save-school-logo');
       btn.disabled = true;
-      btn.textContent = 'Subiendo logo...';
+      btn.textContent = 'Guardando logo...';
 
       try {
-        const school = getActiveSchool();
-        const compressedBlob = await compressImageToBlob(file, 800, 0.88);
-        const filePath = `${school.id}/branding/logo_${Date.now()}.jpg`;
+        const compressedBlob = await compressImageToBlob(file, 800, 0.85);
+        const filePath = `${school.id}/logo_${Date.now()}.jpg`;
 
         const { error: upErr } = await db.storage
           .from(STORAGE_BUCKET)
@@ -1834,13 +1982,16 @@
         if (upErr) throw upErr;
 
         const { data: pubData } = db.storage.from(STORAGE_BUCKET).getPublicUrl(filePath);
-        localStorage.setItem(`school_logo_${school.id}`, pubData.publicUrl);
-        school.logo_url = pubData.publicUrl;
-        await db.from('colegios').update({ logo_url: pubData.publicUrl }).eq('id', school.id);
+        const logoUrl = pubData.publicUrl;
 
+        localStorage.setItem(`school_logo_${school.id}`, logoUrl);
+        school.logo_url = logoUrl;
+        await db.from('colegios').update({ logo_url: logoUrl }).eq('id', school.id);
+
+        e.target.reset();
         closeModal('modal-school-logo');
         renderAll();
-        showToast('Logo del colegio actualizado en la nube', 'success');
+        showToast('Logo institucional actualizado en la nube', 'success');
       } catch (err) {
         console.error(err);
         showToast('Error al subir el logo', 'error');
@@ -1858,11 +2009,101 @@
       await db.from('colegios').update({ logo_url: null }).eq('id', school.id);
       closeModal('modal-school-logo');
       renderAll();
-      showToast('Escudo oficial restaurado', 'success');
+      showToast('Escudo restaurado por defecto', 'info');
+    }
+
+    function openSuperAdminModal() {
+      renderSuperAdminSchoolsList();
+      openModal('modal-superadmin');
+    }
+
+    function renderSuperAdminSchoolsList() {
+      const listEl = document.getElementById('superadmin-schools-list');
+      listEl.innerHTML = appState.schools.map(s => `
+        <div class="p-3 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-white">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-extrabold text-sm text-slate-900">${escapeHtml(s.name)}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">${escapeHtml(s.code)}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded ${s.active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                ${s.active ? 'Activo' : 'Pausado'}
+              </span>
+            </div>
+            <p class="text-xs text-slate-500">${escapeHtml(s.grade)}</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="switchSchool('${s.id}'); closeModal('modal-superadmin');" class="px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold">Entrar</button>
+            <button onclick="toggleSchoolActive('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">
+              ${s.active ? 'Pausar' : 'Activar'}
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function createNewSchool(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-sch-name').value.trim();
+      const grade = document.getElementById('new-sch-grade').value.trim();
+      const code = document.getElementById('new-sch-code').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const color = document.getElementById('new-sch-color').value;
+
+      if (!code) {
+        showToast('Ingresá un código válido sin espacios', 'error');
+        return;
+      }
+
+      const newSchool = {
+        id: 'sch_' + Date.now(),
+        code,
+        name,
+        grade,
+        color,
+        active: true,
+        admin_pin: null,
+        active_event_id: null
+      };
+
+      const { error } = await db.from('colegios').insert([newSchool]);
+      if (error) {
+        showToast('Ese código de colegio ya existe', 'error');
+        return;
+      }
+
+      appState.schools.push(newSchool);
+      e.target.reset();
+      renderSuperAdminSchoolsList();
+      await switchSchool(newSchool.id);
+      showToast(`Colegio ${name} creado`, 'success');
+    }
+
+    async function toggleSchoolActive(schoolId) {
+      const sch = appState.schools.find(s => s.id === schoolId);
+      if (!sch) return;
+      sch.active = !sch.active;
+      await db.from('colegios').update({ active: sch.active }).eq('id', schoolId);
+      renderSuperAdminSchoolsList();
+      renderAll();
+    }
+
+    async function switchSchool(schoolId) {
+      appState.activeSchoolId = schoolId;
+      appState.adminUnlocked = false;
+      appState.verifiedParentStudentId = null;
+      localStorage.setItem('colecta_last_school_id', schoolId);
+      await loadSchoolData(schoolId);
+    }
+
+    function copySchoolInviteLink() {
+      const school = getActiveSchool();
+      if (!school) return;
+      const url = new URL(window.location.href);
+      url.searchParams.set('colegio', school.code);
+      copyToClipboard(url.toString(), `Link de ${school.name} copiado para compartir`);
     }
 
     // =========================================================================
-    // 14. UTILIDADES DE IMAGEN Y UI
+    // 14. UTILIDADES DE INTERFAZ, COMPRESIÓN DE IMAGEN Y PORTAPAPELES
     // =========================================================================
     function compressImageToBlob(file, maxWidth = 1000, quality = 0.8) {
       return new Promise((resolve, reject) => {
@@ -1870,17 +2111,12 @@
         reader.onload = ev => {
           const img = new Image();
           img.onload = () => {
-            let w = img.width;
-            let h = img.height;
-            if (w > maxWidth) {
-              h = Math.round((h * maxWidth) / w);
-              w = maxWidth;
-            }
+            const scale = Math.min(1, maxWidth / img.width);
             const canvas = document.createElement('canvas');
-            canvas.width = w;
-            canvas.height = h;
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
             const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, w, h);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
             canvas.toBlob(blob => {
               if (blob) resolve(blob);
               else reject(new Error('Error comprimiendo imagen'));
@@ -1902,20 +2138,45 @@
       document.getElementById(id).classList.add('hidden');
     }
 
-    function openLightbox(url, caption) {
-      document.getElementById('lightbox-img').src = url;
+    function openLightbox(src, caption) {
+      document.getElementById('lightbox-img').src = src;
       document.getElementById('lightbox-caption').textContent = caption || '';
       openModal('modal-lightbox');
     }
 
-    function copyToClipboard(text, successMessage) {
-      const temp = document.createElement('textarea');
-      temp.value = text;
-      document.body.appendChild(temp);
-      temp.select();
-      document.execCommand('copy');
-      document.body.removeChild(temp);
-      showToast(successMessage, 'success');
+    function copyToClipboard(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg || 'Copiado', 'success');
+      } catch (e) {
+        showToast('No se pudo copiar automáticamente', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = type === 'success'
+        ? 'bg-emerald-900 text-white border-emerald-700'
+        : type === 'error'
+          ? 'bg-rose-900 text-white border-rose-700'
+          : 'bg-slate-900 text-white border-slate-700';
+
+      toast.className = `${colors} border px-4 py-3 rounded-xl shadow-lg text-xs font-bold fade-in pointer-events-auto`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s';
+        setTimeout(() => toast.remove(), 250);
+      }, 3200);
     }
 
     function escapeHtml(str) {
@@ -1923,21 +2184,8 @@
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toast-container');
-      const el = document.createElement('div');
-      const colors = type === 'success'
-        ? 'bg-emerald-900 text-white border-emerald-700'
-        : type === 'error'
-          ? 'bg-rose-900 text-white border-rose-700'
-          : 'bg-slate-900 text-white border-slate-700';
-      el.className = `px-4 py-3 rounded-xl border text-xs font-bold shadow-lg fade-in ${colors}`;
-      el.textContent = message;
-      container.appendChild(el);
-      setTimeout(() => el.remove(), 3200);
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
     }
   </script>
 </body>
