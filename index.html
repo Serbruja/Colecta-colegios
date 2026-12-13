@@ -211,6 +211,14 @@
         >
           🎓 Alumnos y Padres
         </button>
+        <button
+          id="tab-micro"
+          onclick="switchAdminTab('micro')"
+          class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 transition flex items-center gap-2"
+        >
+          <span>🚌 Control Micro / Lista</span>
+          <span id="bus-admin-badge" class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-blue-100 text-blue-800">0/0</span>
+        </button>
       </div>
 
       <!-- Pestaña 1: Cobranzas -->
@@ -351,6 +359,11 @@
           </table>
         </div>
       </div>
+
+      <!-- Pestaña 4: Control Micro / Lista -->
+      <div id="admin-panel-micro" class="hidden bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+        <div id="admin-bus-checklist-container"></div>
+      </div>
     </section>
 
     <!-- ===================================================================== -->
@@ -438,6 +451,11 @@
           />
         </div>
         <div id="companion-contacts-list" class="divide-y divide-slate-100"></div>
+      </div>
+
+      <!-- Control de Micro para Padres Acompañantes -->
+      <div id="parent-companion-bus-panel" class="hidden bg-white rounded-2xl p-5 border border-blue-200 shadow-sm space-y-4 fade-in">
+        <div id="parent-bus-checklist-container"></div>
       </div>
 
       <!-- Ficha Privada del Alumno Verificado -->
@@ -1019,6 +1037,7 @@
             ...ev,
             amount: Number(ev.amount) || 0,
             custom_amounts: ev.custom_amounts && typeof ev.custom_amounts === 'object' ? ev.custom_amounts : {},
+            bus_attendance: ev.bus_attendance && typeof ev.bus_attendance === 'object' ? ev.bus_attendance : {},
             allow_all_roster_phones: Boolean(ev.allow_all_roster_phones)
           }));
         }
@@ -1421,6 +1440,7 @@
     function renderCompanionDirectory() {
       const school = getActiveSchool();
       const box = document.getElementById('parent-companion-directory');
+      const busBox = document.getElementById('parent-companion-bus-panel');
       const listEl = document.getElementById('companion-contacts-list');
       const photosAgendaBtn = document.getElementById('btn-photos-companion-agenda');
       if (!school || !box || !listEl) return;
@@ -1434,6 +1454,13 @@
 
       if (photosAgendaBtn) {
         photosAgendaBtn.classList.toggle('hidden', !canSeeAgenda);
+      }
+
+      if (busBox) {
+        busBox.classList.toggle('hidden', !isCompanion);
+        if (isCompanion) {
+          renderBusChecklist('parent-bus-checklist-container', 'parent');
+        }
       }
 
       if (!canSeeAgenda) {
@@ -1663,6 +1690,7 @@
       renderCobranzasDashboard();
       renderStudentsAdmin();
       renderReceiptsAdmin();
+      renderBusChecklist('admin-bus-checklist-container', 'admin');
       renderParentPortal();
       renderPhotoGallery();
     }
@@ -1691,12 +1719,14 @@
       const panels = {
         cobranzas: document.getElementById('admin-panel-cobranzas'),
         comprobantes: document.getElementById('admin-panel-comprobantes'),
-        alumnos: document.getElementById('admin-panel-alumnos')
+        alumnos: document.getElementById('admin-panel-alumnos'),
+        micro: document.getElementById('admin-panel-micro')
       };
       const tabs = {
         cobranzas: document.getElementById('tab-cobranzas'),
         comprobantes: document.getElementById('tab-comprobantes'),
-        alumnos: document.getElementById('tab-alumnos')
+        alumnos: document.getElementById('tab-alumnos'),
+        micro: document.getElementById('tab-micro')
       };
 
       Object.entries(panels).forEach(([key, panel]) => {
@@ -1705,25 +1735,248 @@
       Object.entries(tabs).forEach(([key, btn]) => {
         if (!btn) return;
         if (key === tab) {
-          btn.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-slate-900 text-white shadow-sm transition';
+          btn.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-slate-900 text-white shadow-sm transition flex items-center gap-2';
         } else {
           btn.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 transition flex items-center gap-2';
         }
       });
+      if (tab === 'micro') {
+        renderBusChecklist('admin-bus-checklist-container', 'admin');
+      }
     }
 
-    function switchSchool(schoolId) {
-      appState.activeSchoolId = schoolId;
-      const schoolEvs = getSchoolEvents(schoolId);
+    function getBusAttendanceRecord(eventObj, studentId) {
+      const map = eventObj && eventObj.bus_attendance && typeof eventObj.bus_attendance === 'object' ? eventObj.bus_attendance : {};
+      const entry = map[studentId] || {};
+      return {
+        outbound: Boolean(entry.outbound),
+        return_status: entry.return_status || 'bus_pending' // 'bus_pending' | 'bus_boarded' | 'parent_pickup'
+      };
+    }
+
+    async function persistBusAttendance(eventObj) {
+      if (!eventObj) return;
+      if (db) {
+        try {
+          await db.from('eventos').update({ bus_attendance: eventObj.bus_attendance }).eq('id', eventObj.id);
+        } catch (_err) {
+          // Modo local
+        }
+      }
+    }
+
+    async function toggleBusOutbound(studentId) {
+      const ev = appState.currentRole === 'parent'
+        ? (appState.events.find((x) => x.id === document.getElementById('parent-event-select')?.value) || getActiveEvent())
+        : getActiveEvent();
+      if (!ev) return;
+
+      ev.bus_attendance = ev.bus_attendance && typeof ev.bus_attendance === 'object' ? ev.bus_attendance : {};
+      const prev = getBusAttendanceRecord(ev, studentId);
+      ev.bus_attendance[studentId] = {
+        ...prev,
+        outbound: !prev.outbound
+      };
+
+      renderBusChecklist('admin-bus-checklist-container', 'admin');
+      renderBusChecklist('parent-bus-checklist-container', 'parent');
+      await persistBusAttendance(ev);
+    }
+
+    async function cycleBusReturnStatus(studentId) {
+      const ev = appState.currentRole === 'parent'
+        ? (appState.events.find((x) => x.id === document.getElementById('parent-event-select')?.value) || getActiveEvent())
+        : getActiveEvent();
+      if (!ev) return;
+
+      ev.bus_attendance = ev.bus_attendance && typeof ev.bus_attendance === 'object' ? ev.bus_attendance : {};
+      const prev = getBusAttendanceRecord(ev, studentId);
+      const order = ['bus_pending', 'bus_boarded', 'parent_pickup'];
+      const nextStatus = order[(order.indexOf(prev.return_status) + 1) % order.length];
+
+      ev.bus_attendance[studentId] = {
+        ...prev,
+        return_status: nextStatus
+      };
+
+      renderBusChecklist('admin-bus-checklist-container', 'admin');
+      renderBusChecklist('parent-bus-checklist-container', 'parent');
+      await persistBusAttendance(ev);
+    }
+
+    function renderBusChecklist(containerId, contextKey) {
+      const container = document.getElementById(containerId);
       const school = getActiveSchool();
-      appState.activeEventId = school?.active_event_id || (schoolEvs[0]?.id ?? null);
-      appState.verifiedParentStudentId = null;
-      renderAll();
+      const ev = contextKey === 'parent'
+        ? (appState.events.find((x) => x.id === document.getElementById('parent-event-select')?.value) || getActiveEvent())
+        : getActiveEvent();
+
+      const adminBadge = document.getElementById('bus-admin-badge');
+      if (!school || !ev) {
+        if (container) container.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">Seleccioná un evento activo para pasar lista.</p>`;
+        return;
+      }
+
+      const participants = getSchoolStudents(school.id).filter((st) => getStudentTargetAmount(ev, st.id) > 0);
+      let outboundCount = 0;
+      let returnBusTotal = 0;
+      let returnBoardedCount = 0;
+      let parentPickupCount = 0;
+
+      participants.forEach((st) => {
+        const rec = getBusAttendanceRecord(ev, st.id);
+        if (rec.outbound) outboundCount += 1;
+        if (rec.return_status === 'parent_pickup') {
+          parentPickupCount += 1;
+        } else {
+          returnBusTotal += 1;
+          if (rec.return_status === 'bus_boarded') returnBoardedCount += 1;
+        }
+      });
+
+      if (adminBadge && contextKey === 'admin') {
+        adminBadge.textContent = `${outboundCount}/${participants.length}`;
+      }
+
+      if (!container) return;
+
+      const searchInputId = `${contextKey}-bus-search`;
+      const missingFilterId = `${contextKey}-bus-only-missing`;
+      const prevSearch = String(document.getElementById(searchInputId)?.value || '');
+      const onlyMissing = Boolean(document.getElementById(missingFilterId)?.checked);
+      const query = prevSearch.trim().toLowerCase();
+
+      const filtered = participants.filter((st) => {
+        const rec = getBusAttendanceRecord(ev, st.id);
+        if (onlyMissing) {
+          const missingOutbound = !rec.outbound;
+          const missingReturn = rec.return_status === 'bus_pending';
+          if (!missingOutbound && !missingReturn) return false;
+        }
+        if (!query) return true;
+        return (
+          String(st.name || '').toLowerCase().includes(query) ||
+          String(st.parent_name || '').toLowerCase().includes(query)
+        );
+      });
+
+      const missingOutboundCount = Math.max(0, participants.length - outboundCount);
+      const missingReturnCount = Math.max(0, returnBusTotal - returnBoardedCount);
+
+      container.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <h3 class="text-base sm:text-lg font-extrabold text-slate-900">🚌 Control de Micro y Asistencia (${escapeHtml(ev.name)})</h3>
+              <p class="text-xs text-slate-500">Tocá cada botón para marcar quién subió a la ida y quién vuelve en micro o lo retira su familia.</p>
+            </div>
+          </div>
+
+          <!-- Contadores rápidos -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="p-3.5 rounded-xl border ${missingOutboundCount === 0 && participants.length > 0 ? 'bg-emerald-50 border-emerald-200' : 'bg-blue-50/70 border-blue-200'}">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-slate-600">Ida (Subida al micro)</span>
+                <span class="text-lg font-black tabular-nums text-slate-900">${outboundCount} / ${participants.length}</span>
+              </div>
+              <p class="text-xs mt-1 font-semibold ${missingOutboundCount === 0 ? 'text-emerald-700' : 'text-amber-800'}">
+                ${missingOutboundCount === 0 ? '✅ ¡Están todos arriba del micro!' : `⏳ Faltan subir: ${missingOutboundCount}`}
+              </p>
+            </div>
+
+            <div class="p-3.5 rounded-xl border ${missingReturnCount === 0 && returnBusTotal > 0 ? 'bg-emerald-50 border-emerald-200' : 'bg-indigo-50/70 border-indigo-200'}">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-slate-600">Regreso</span>
+                <span class="text-lg font-black tabular-nums text-slate-900">${returnBoardedCount} / ${returnBusTotal} en micro</span>
+              </div>
+              <p class="text-xs mt-1 font-semibold text-slate-600">
+                ${missingReturnCount > 0 ? `⏳ Faltan subir: ${missingReturnCount}` : '✅ Todos los del micro arriba'} • 🚗 Retira familia: <strong>${parentPickupCount}</strong>
+              </p>
+            </div>
+          </div>
+
+          <!-- Buscador y filtro de faltantes -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <input
+              type="text"
+              id="${searchInputId}"
+              value="${escapeHtml(prevSearch)}"
+              oninput="renderBusChecklist('${containerId}', '${contextKey}')"
+              placeholder="Buscar alumno..."
+              class="px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-xl w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer select-none bg-slate-100 px-3 py-2 rounded-xl">
+              <input
+                type="checkbox"
+                id="${missingFilterId}"
+                ${onlyMissing ? 'checked' : ''}
+                onchange="renderBusChecklist('${containerId}', '${contextKey}')"
+                class="accent-blue-600 rounded"
+              />
+              <span>Mostrar solo faltantes</span>
+            </label>
+          </div>
+
+          <!-- Lista táctil -->
+          <div class="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden">
+            ${
+              filtered.length
+                ? filtered
+                    .map((st) => {
+                      const rec = getBusAttendanceRecord(ev, st.id);
+                      const outboundBtnClass = rec.outbound
+                        ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600'
+                        : 'bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-300';
+                      const outboundLabel = rec.outbound ? '✅ Subió Ida' : '⏳ Falta Ida';
+
+                      let returnBtnClass = 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300';
+                      let returnLabel = '🚌 Vuelve en micro';
+                      if (rec.return_status === 'bus_boarded') {
+                        returnBtnClass = 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600';
+                        returnLabel = '✅ Subió Regreso';
+                      } else if (rec.return_status === 'parent_pickup') {
+                        returnBtnClass = 'bg-purple-100 hover:bg-purple-200 text-purple-900 border-purple-300';
+                        returnLabel = '🚗 Retira familia';
+                      }
+
+                      return `
+                        <div class="p-3 sm:px-4 flex flex-wrap items-center justify-between gap-2.5 bg-white hover:bg-slate-50/70">
+                          <div class="min-w-0">
+                            <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(st.name)}</p>
+                            <p class="text-[11px] text-slate-500 truncate">Familia: ${escapeHtml(st.parent_name || '-')}</p>
+                          </div>
+                          <div class="flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              onclick="toggleBusOutbound('${escapeHtml(st.id)}')"
+                              class="px-3 py-2 rounded-xl border text-xs font-extrabold transition shadow-2xs ${outboundBtnClass}"
+                            >
+                              ${outboundLabel}
+                            </button>
+                            <button
+                              type="button"
+                              onclick="cycleBusReturnStatus('${escapeHtml(st.id)}')"
+                              class="px-3 py-2 rounded-xl border text-xs font-extrabold transition shadow-2xs ${returnBtnClass}"
+                              title="Tocá para alternar: Vuelve en micro / Subió regreso / Retira familia"
+                            >
+                              ${returnLabel}
+                            </button>
+                          </div>
+                        </div>
+                      `;
+                    })
+                    .join('')
+                : `<div class="p-6 text-center text-xs text-slate-400">No hay alumnos para mostrar con este filtro.</div>`
+            }
+          </div>
+        </div>
+      `;
     }
 
     function switchActiveEvent(eventId) {
       appState.activeEventId = eventId;
       renderCobranzasDashboard();
+      renderBusChecklist('admin-bus-checklist-container', 'admin');
       renderParentPortal();
     }
 
@@ -1859,6 +2112,7 @@
         alias: document.getElementById('ev-alias').value.trim(),
         description: document.getElementById('ev-desc').value.trim(),
         custom_amounts: existingEv?.custom_amounts || {},
+        bus_attendance: existingEv?.bus_attendance || {},
         allow_all_roster_phones: document.getElementById('ev-allow-all-phones').checked
       };
 
